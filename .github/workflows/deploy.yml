@@ -41,7 +41,11 @@ jobs:
           CI: false
           DISABLE_ESLINT_PLUGIN: "true"
           GENERATE_SOURCEMAP: "false"
-        run: npm run build
+        run: |
+          node -v
+          npm -v
+          ls -la node_modules/.bin/craco || echo "craco binary not in .bin"
+          npm run build || (echo "=== NPM ERROR LOGS ===" && cat /home/runner/.npm/_logs/*.log && exit 1)
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
