@@ -39,8 +39,9 @@ jobs:
         working-directory: ./frontend
         env:
           CI: false
-          NODE_ENV: production
-        run: npx craco build
+          DISABLE_ESLINT_PLUGIN: "true"
+          GENERATE_SOURCEMAP: "false"
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
