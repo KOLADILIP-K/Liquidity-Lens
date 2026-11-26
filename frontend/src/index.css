@@ -1,0 +1,167 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 222 33% 4%;
+        --foreground: 210 40% 98%;
+        --card: 222 30% 7%;
+        --card-foreground: 210 40% 98%;
+        --popover: 222 30% 7%;
+        --popover-foreground: 210 40% 98%;
+        --primary: 38 92% 50%;
+        --primary-foreground: 222 33% 4%;
+        --secondary: 221 25% 12%;
+        --secondary-foreground: 210 40% 98%;
+        --muted: 221 25% 12%;
+        --muted-foreground: 215 20% 55%;
+        --accent: 221 25% 12%;
+        --accent-foreground: 210 40% 98%;
+        --destructive: 350 89% 60%;
+        --destructive-foreground: 210 40% 98%;
+        --border: 220 20% 14%;
+        --input: 220 20% 16%;
+        --ring: 38 92% 50%;
+        --chart-1: 38 92% 50%;
+        --chart-2: 160 60% 45%;
+        --chart-3: 350 89% 60%;
+        --chart-4: 197 80% 55%;
+        --chart-5: 43 74% 66%;
+        --radius: 0.75rem;
+    }
+
+    * {
+        @apply border-border;
+    }
+
+    html {
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-background text-foreground font-sans;
+        background-color: #06080c;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    ::selection {
+        background: rgba(245, 158, 11, 0.35);
+        color: #ffffff;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #06080c;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #1b2333;
+        border-radius: 8px;
+    }
+
+    code {
+        font-family: 'JetBrains Mono', monospace;
+    }
+}
+
+@layer utilities {
+    .panel-metal {
+        background: linear-gradient(155deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.015) 42%, rgba(245, 158, 11, 0.05) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+    }
+
+    .panel-glass {
+        background: rgba(11, 15, 23, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+    }
+
+    .glow-amber {
+        box-shadow: 0 0 80px rgba(245, 158, 11, 0.16), 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .text-glow-amber {
+        text-shadow: 0 0 28px rgba(245, 158, 11, 0.5);
+    }
+
+    .perspective-1200 {
+        perspective: 1200px;
+    }
+
+    .preserve-3d {
+        transform-style: preserve-3d;
+    }
+
+    .mask-fade-x {
+        -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+        mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    }
+
+    .grid-lines {
+        background-image:
+            linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size: 56px 56px;
+    }
+
+    .ticker-track:hover,
+    .ticker-track.ticker-paused {
+        animation-play-state: paused;
+    }
+
+    .slim-scroll::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .slim-scroll::-webkit-scrollbar-thumb {
+        background: rgba(245, 158, 11, 0.22);
+        border-radius: 4px;
+    }
+
+    .slim-scroll::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 4px;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+
+    [data-debug-wrapper="true"] > * {
+        margin-left: inherit;
+        margin-right: inherit;
+        margin-top: inherit;
+        margin-bottom: inherit;
+        padding-left: inherit;
+        padding-right: inherit;
+        padding-top: inherit;
+        padding-bottom: inherit;
+        column-gap: inherit;
+        row-gap: inherit;
+        gap: inherit;
+        border-left-width: inherit;
+        border-right-width: inherit;
+        border-top-width: inherit;
+        border-bottom-width: inherit;
+        border-left-style: inherit;
+        border-right-style: inherit;
+        border-top-style: inherit;
+        border-bottom-style: inherit;
+        border-left-color: inherit;
+        border-right-color: inherit;
+        border-top-color: inherit;
+        border-bottom-color: inherit;
+    }
+}

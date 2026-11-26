@@ -1,0 +1,32 @@
+{
+  "summary": "Tested LiquidityLens 'Going Live' phase end-to-end. Backend market endpoints verified via pytest (7/8 pass). Frontend: terminal LIVE/SIMULATED badges, timeframe switching, instrument selector + RELIANCE fallback, ticker label, Modules News LIVE + Calendar SIMULATED fallback all behave as expected. No console errors beyond expected 503 on /api/market/calendar (Finnhub plan blocked, handled).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "/api/market/candles?symbol=EUR/USD&timeframe=1H", "issue": "Returns 502 when Twelve Data upstream returns 429 (rate-limited). Frontend still renders (falls back to simulated-ish state visually), but backend should ideally translate upstream 429 into a graceful 200+simulated payload or at least a non-502 status so the client can distinguish rate-limit from real gateway failure."},
+      {"endpoint": "/api/market/calendar", "issue": "Returns 503 (expected: Finnhub plan 403). Frontend handles it; consider returning 200 with a flagged simulated payload to avoid noisy 503s in logs/console."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_market_data.py", "/app/test_reports/pytest/market_results.xml"],
+  "action_items": [
+    "(Optional/minor) Normalise upstream-provider failures (429/403) to HTTP 200 with an 'is_live: false' flag so /api/market/candles and /api/market/calendar never return 5xx when a provider throttles or blocks.",
+    "(Optional) Verify Heatmap default category: when the default tab is a market whose provider is unavailable (e.g. US via massive.com 403), the 1D badge correctly shows 'Simulated'. This is expected behaviour, not a bug — just confirming."
+  ],
+  "critical_code_review_comments": [
+    "market_data.py bubbles upstream httpx HTTPStatusError into FastAPI 502/503. For a 'graceful fallback' product promise, prefer catching and returning 200 with simulated payload + a feed flag — matches the UI contract already in place.",
+    "/api/market/candles for forex depends on Twelve Data free tier (8 req/min) — likely to hit 429 under normal polling. Consider server-side caching (10–30s TTL) to amortise forex candle requests across users."
+  ],
+  "updated_files": ["/app/backend/tests/test_market_data.py"],
+  "success_rate": {"backend": "87.5% (7/8)", "frontend": "100% (all verified flows pass)"},
+  "test_credentials": "N/A - no auth in this phase",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Live providers verified: CoinGecko (crypto), Twelve Data (forex — rate-limited, 429 common), Marketaux (news). Known-degraded: Finnhub calendar (403 plan), Upstox India (401 invalid key), Massive US stocks (403). All degraded providers fall back to simulated in UI. Terminal testId=terminal-feed-badge, Modules testIds=news-badge/calendar-badge/heatmap-badge, ticker label testId=ticker-feed-label.",
+  "rca_of_the_issue": "EUR/USD candles 502: backend market_data.py propagates Twelve Data 429 as HTTP 502. Reproduce: curl /api/market/candles?symbol=EUR/USD&timeframe=1H repeatedly after burning through TD free-tier quota. Mitigation: wrap provider fetch in try/except and return simulated candles with feed='simulated' flag; add 10–30s in-memory cache keyed by (symbol,timeframe)."
+}

@@ -1,0 +1,134 @@
+import { useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Menu, X, Lock } from "lucide-react";
+import { Logo } from "./Logo";
+import { scrollToId } from "@/lib/scroll";
+
+const NAV = [
+  { id: "markets", label: "Markets", testId: "header-nav-markets" },
+  { id: "features", label: "Features", testId: "header-nav-features" },
+  { id: "modules", label: "Modules", testId: "header-nav-modules" },
+  { route: "/liquidity-zones", label: "Liquidity Zones", testId: "header-nav-liquidity" },
+  { id: "workflow", label: "Workflow", testId: "header-nav-workflow" },
+];
+
+const AuthButtons = () => (
+  <>
+    <button
+      data-testid="header-login-button"
+      disabled
+      title="Coming soon — accounts launch with the dashboard"
+      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-400 opacity-70"
+    >
+      <Lock className="h-3.5 w-3.5" /> Login
+      <span className="rounded-full bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
+        Soon
+      </span>
+    </button>
+    <button
+      data-testid="header-signup-button"
+      disabled
+      title="Coming soon — accounts launch with the dashboard"
+      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full bg-amber-500/20 px-4 py-2 text-sm font-semibold text-amber-400 opacity-80 ring-1 ring-inset ring-amber-500/30"
+    >
+      Sign up
+      <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-500/80">
+        Soon
+      </span>
+    </button>
+  </>
+);
+
+export const Header = () => {
+  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const go = (item) => {
+    setOpen(false);
+    if (item.route) {
+      navigate(item.route);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (location.pathname !== "/") {
+      navigate("/");
+      setTimeout(() => scrollToId(item.id), 120);
+    } else {
+      scrollToId(item.id);
+    }
+  };
+
+  const isActive = (item) => item.route && location.pathname === item.route;
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-white/[0.06] bg-[#06080C]/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <button
+          data-testid="header-logo"
+          onClick={() => {
+            if (location.pathname !== "/") navigate("/");
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          aria-label="LiquidityLens home"
+        >
+          <Logo />
+        </button>
+
+        <nav className="hidden items-center gap-8 lg:flex" aria-label="Primary">
+          {NAV.map((item) => (
+            <button
+              key={item.testId}
+              data-testid={item.testId}
+              onClick={() => go(item)}
+              className={`text-sm font-medium transition-colors duration-200 ${
+                isActive(item) ? "text-amber-400" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="hidden items-center gap-3 lg:flex">
+          <AuthButtons />
+        </div>
+
+        <button
+          data-testid="header-mobile-menu-button"
+          className="rounded-lg border border-white/10 p-2 text-slate-300 lg:hidden"
+          onClick={() => setOpen((v) => !v)}
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
+        >
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </div>
+
+      {open && (
+        <div
+          data-testid="header-mobile-menu"
+          className="border-t border-white/[0.06] bg-[#06080C]/95 px-4 pb-6 pt-4 backdrop-blur-xl lg:hidden"
+        >
+          <nav className="flex flex-col gap-1" aria-label="Mobile">
+            {NAV.map((item) => (
+              <button
+                key={item.testId}
+                data-testid={`${item.testId}-mobile`}
+                onClick={() => go(item)}
+                className={`rounded-lg px-3 py-3 text-left text-base font-medium transition-colors hover:bg-white/5 ${
+                  isActive(item) ? "text-amber-400" : "text-slate-300 hover:text-white"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="mt-4 flex gap-3 px-3">
+            <AuthButtons />
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};

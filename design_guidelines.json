@@ -1,0 +1,250 @@
+{
+  "project_info": {
+    "name": "LiquidityLens",
+    "tagline": "Multi-Market Stop-Loss Hunt & Liquidity Zone Intelligence",
+    "app_type": "landing_page",
+    "version": "Phase 1 - Landing Page & UI Foundation",
+    "theme": "Dark Mode (Cinematic Near-Black with Restrained Amber Glow)"
+  },
+  "design_philosophy": {
+    "core_archetype": "Architectural Precision & Tactical Liquidity Intelligence",
+    "emotional_tone": "Cinematic depth, institutional authority, subtle amber energy, dark luxury",
+    "key_principles": [
+      "Depth over Flatness: Layered 3D dimensional panels using CSS perspective and transform-style 3d",
+      "Lighting Discipline: Deep near-black background (#06080C, #0B0F17) with subtle amber highlights (#F59E0B, #D97706) and crisp white text (#F8FAFC)",
+      "Zero AI Slogans: High-density financial telemetry narrative with explicit SIMULATED badges",
+      "Performance First: Smooth 60fps framer-motion micro-interactions without heavy WebGL frame lag",
+      "Strict Accessibility: High APCA text contrast, visible focus rings, aria labels, and complete data-testid attributes on all interactive elements"
+    ]
+  },
+  "color_palette": {
+    "background": {
+      "base": "#06080C",
+      "surface": "#0B0F17",
+      "surface_elevated": "#111622",
+      "glass": "rgba(11, 15, 23, 0.75)",
+      "glass_border": "rgba(255, 255, 255, 0.08)"
+    },
+    "brand_accents": {
+      "amber_primary": "#F59E0B",
+      "amber_glow": "rgba(245, 158, 11, 0.25)",
+      "amber_subtle": "#B45309",
+      "amber_light": "#FCD34D",
+      "emerald_positive": "#10B981",
+      "rose_negative": "#F43F5E",
+      "cyan_neutral": "#06B6D4"
+    },
+    "typography_colors": {
+      "heading": "#F8FAFC",
+      "body": "#94A3B8",
+      "muted": "#64748B",
+      "highlight": "#FBBF24"
+    }
+  },
+  "typography": {
+    "heading_font": "Outfit, sans-serif (or Barlow / Cabinet Grotesk)",
+    "body_font": "Plus Jakarta Sans, sans-serif",
+    "mono_font": "JetBrains Mono, monospace",
+    "forbidden_fonts": ["Inter for headings", "Space Grotesk"],
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight",
+      "h3": "text-xl sm:text-2xl font-semibold tracking-normal",
+      "body_lg": "text-base sm:text-lg leading-relaxed text-slate-300",
+      "body_sm": "text-xs sm:text-sm text-slate-400",
+      "overline": "text-xs font-mono uppercase tracking-[0.2em] text-amber-500"
+    }
+  },
+  "spacing_and_layout": {
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "section_padding": "py-20 sm:py-28 lg:py-32",
+    "grid_bento": "grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8",
+    "border_radius": {
+      "panel": "rounded-2xl",
+      "card": "rounded-xl",
+      "badge": "rounded-full"
+    }
+  },
+  "dimensional_3d_system": {
+    "perspective": "perspective-[1200px]",
+    "card_transform": "transform-gpu transition-all duration-500 hover:rotate-x-2 hover:-rotate-y-2 hover:-translate-y-2",
+    "floating_panels": [
+      {
+        "symbol": "BTC/USD",
+        "market": "Crypto",
+        "price": "$94,320.50",
+        "delta": "+4.12%",
+        "liquidity_zone": "High Ask Liquidity Sweep at $95,200",
+        "rotation": "rotate-y-[-12deg] rotate-x-[8deg] translate-z-10"
+      },
+      {
+        "symbol": "XAU/USD",
+        "market": "Commodities",
+        "price": "$2,745.80",
+        "delta": "+1.85%",
+        "liquidity_zone": "Stop Hunt Detected at $2,730.00",
+        "rotation": "rotate-y-[10deg] rotate-x-[-6deg] translate-z-20"
+      },
+      {
+        "symbol": "AAPL",
+        "market": "US Equities",
+        "price": "$232.10",
+        "delta": "+0.92%",
+        "liquidity_zone": "Buy-side Liquidity Pool Built",
+        "rotation": "rotate-y-[-6deg] rotate-x-[4deg] translate-z-0"
+      },
+      {
+        "symbol": "NIFTY 50",
+        "market": "Indian Markets",
+        "price": "24,850.15",
+        "delta": "-0.34%",
+        "liquidity_zone": "Institutional Orderbook Imbalance",
+        "rotation": "rotate-y-[8deg] rotate-x-[10deg] translate-z-15"
+      }
+    ]
+  },
+  "sections_to_implement": [
+    {
+      "id": "header",
+      "name": "Global Header",
+      "features": [
+        "Brand Logo 'LiquidityLens' with Glowing Amber Pulse Node",
+        "Navigation Links: Markets, Features, Modules, Workflow, FAQ",
+        "Disabled Placeholder Buttons: 'Login' & 'Signup' with 'Coming Soon' Tooltips",
+        "Mobile Navigation Drawer",
+        "Glassmorphic fixed header with backdrop blur (backdrop-blur-xl bg-[#06080C]/80 border-b border-white/10)"
+      ]
+    },
+    {
+      "id": "hero",
+      "name": "Kinetic Hero with 3D Dimensional Floating Panels",
+      "features": [
+        "Masked Line-by-Line Heading: 'Institutional Liquidity & Stop-Loss Hunt Intelligence'",
+        "Sub-headline detailing multi-market coverage across Crypto, Forex, Commodities, US & Indian Equities",
+        "Waitlist Input Form (Simulated non-functional submission with success toast notification)",
+        "3D Floating Card Cluster showing live simulated BTC, Gold, AAPL, and NIFTY market cards with depth, subtle tilt, and amber lighting reflections",
+        "Simulated Badge: 'SIMULATED REAL-TIME TELEMETRY'"
+      ]
+    },
+    {
+      "id": "ticker",
+      "name": "Editorial Marquee Ticker Strip",
+      "features": [
+        "Slow continuous ticker powered by react-fast-marquee or CSS marquee",
+        "Simulated market prices for BTC/USD, ETH/USD, EUR/USD, XAU/USD, AAPL, NVDA, NIFTY50, BANKNIFTY",
+        "Liquidity status alerts scrolling in low-contrast amber text"
+      ]
+    },
+    {
+      "id": "what_it_does",
+      "name": "Core Value Pillars (What LiquidityLens Does)",
+      "features": [
+        "Stop-Loss Hunt Detection (Algorithmically maps cluster triggers)",
+        "Liquidity Zone Sweeps (Real-time heatmap of orderbook imbalances)",
+        "Multi-Market Radar (Unified analytics across 5 asset classes)",
+        "AI Precision Insights (Preview of upcoming bot intelligence)"
+      ]
+    },
+    {
+      "id": "markets_covered",
+      "name": "Multi-Market Ecosystem Coverage",
+      "features": [
+        "Crypto (BTC, ETH, SOL)",
+        "Forex (EUR/USD, GBP/USD, USD/JPY)",
+        "Commodities (Gold, Crude Oil, Silver)",
+        "Indian Markets (NIFTY 50, BANK NIFTY, Sensex)",
+        "US Equities (AAPL, NVDA, TSLA, SPY)"
+      ]
+    },
+    {
+      "id": "coming_soon_modules",
+      "name": "Five Core Module Previews with UI State Toggles",
+      "features": [
+        "Module 1: Market Overview (Simulated multi-asset grid & quick status)",
+        "Module 2: Liquidity-Zone Analysis (Simulated price levels, sweep alert history & pool depth chart)",
+        "Module 3: News & Sentiment Engine (Simulated financial impact ratings & live headlines)",
+        "Module 4: Market Heatmap (Simulated sector/asset liquidity distribution visualizer)",
+        "Module 5: Economic Calendar (Simulated high-impact central bank events & volatility forecast)",
+        "Interactive UI State Selector on preview cards: Normal State, Loading (Skeleton) State, Empty State, Unavailable State"
+      ]
+    },
+    {
+      "id": "how_it_works",
+      "name": "How It Works Workflow Strip",
+      "features": [
+        "Step 1: Data Aggregation & Orderbook Stream",
+        "Step 2: Liquidity Zone & Stop Hunt Synthesis",
+        "Step 3: Actionable Reaction Alerts & Heatmap Telemetry"
+      ]
+    },
+    {
+      "id": "waitlist_cta",
+      "name": "Interactive Waitlist CTA Card",
+      "features": [
+        "Amber glowing backdrop card with glass finish",
+        "Email waitlist signup form with instant feedback state",
+        "VIP Priority access benefits breakdown"
+      ]
+    },
+    {
+      "id": "footer",
+      "name": "Cinematic Footer",
+      "features": [
+        "Brand identity section & disclaimers (Simulated data warning)",
+        "Navigation columns, legal placeholders, social links",
+        "Copyright & 2026 Phase 1 release notification"
+      ]
+    }
+  ],
+  "curated_image_urls": [
+    {
+      "category": "Hero Background / Trading Chart",
+      "url": "https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwxfHxkYXJrJTIwZmluYW5jaWFsJTIwbWFya2V0JTIwdHJhZGluZyUyMGNoYXJ0JTIwZ29sZCUyMGNyeXB0byUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzkyNzY2ODYzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Financial market candlestick chart on dark screen"
+    },
+    {
+      "category": "Market Analytics Visual",
+      "url": "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHwyfHxkYXJrJTIwZmluYW5jaWFsJTIwbWFya2V0JTIwdHJhZGluZyUyMGNoYXJ0JTIwZ29sZCUyMGNyeXB0byUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzkyNzY2ODYzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Bitcoin trading depth chart on dark interface"
+    },
+    {
+      "category": "Gold & Commodities Detail",
+      "url": "https://images.unsplash.com/photo-1605792657660-596af9009e82?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1Mjh8MHwxfHNlYXJjaHszfHxkYXJrJTIwZmluYW5jaWFsJTIwbWFya2V0JTIwdHJhZGluZyUyMGNoYXJ0JTIwZ29sZCUyMGNyeXB0byUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzkyNzY2ODYzfDA&ixlib=rb-4.1.0&q=85",
+      "description": "Gold coins on dark keyboard with trading background"
+    }
+  ],
+  "testing_and_qa": {
+    "required_data_testids": [
+      "header-logo",
+      "header-nav-markets",
+      "header-nav-features",
+      "header-nav-modules",
+      "header-nav-workflow",
+      "header-login-button",
+      "header-signup-button",
+      "hero-headline",
+      "hero-waitlist-input",
+      "hero-waitlist-submit",
+      "ticker-marquee",
+      "module-tab-overview",
+      "module-tab-liquidity",
+      "module-tab-news",
+      "module-tab-heatmap",
+      "module-tab-calendar",
+      "state-toggle-normal",
+      "state-toggle-loading",
+      "state-toggle-empty",
+      "state-toggle-unavailable",
+      "cta-email-input",
+      "cta-submit-button"
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Follow this design guideline strictly. Build a sleek, cinematic landing page for LiquidityLens.",
+    "Ensure all market data is clearly labeled as SIMULATED.",
+    "Keep standard login/signup buttons in the header as disabled placeholders with 'Coming soon' tooltips.",
+    "Do NOT connect real backend APIs or external WebSocket feeds. Use mock realistic financial data.",
+    "Implement the UI state switcher (Normal, Loading, Empty, Unavailable) for the module preview cards so users can inspect each UI state.",
+    "Ensure every interactive element has a unique kebab-case data-testid attribute."
+  ]
+}

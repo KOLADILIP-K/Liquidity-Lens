@@ -1,0 +1,33 @@
+{
+  "summary": "Focused regression on 5 user-reported data/candlestick bugs on LiquidityLens. 5 of 6 verified fixes PASS; 1 PARTIAL (Market Heatmap crypto tile prices still render stale registry values e.g. BTC $94,320.50, ETH $3,412.80 despite badge now saying LIVE and 1D% being correct).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "HeatmapSection (treemap tiles)",
+        "issue": "Crypto category tiles still display STALE registry prices (BTC/USD shows $94,320.50, ETH/USD $3,412.80, BNB/USD $645.20, SOL/USD $145.35, etc.) while the live ticker and MarketModal show BTC ~$63,277. The heatmap-badge correctly flips to 'Live' with 'SOURCE: LIVE PROVIDER FEED (48/50)' and 1D% deltas (-2.08%, -0.71% etc.) match live quotes. So color/badge are live, but the numeric price label inside each tile is not wired to applyLiveQuote(). This is the exact symptom from user bug #5 ('Market Heatmap not showing updated data') — partial fix only.",
+        "selector": "[data-testid='heatmap-treemap'] tile text / [data-testid='heatmap-section']",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "In HeatmapSection.jsx treemap tile renderer, apply the same applyLiveQuote() mapping to tile.price (not only tile.changePct). Currently the delta/color pulls from live quote hook but the tile's displayed price falls back to the static registry price (hence stale $94,320.50 for BTC).",
+    "Optional: verify India/Indices tab still correctly reads SIMULATED after the price-wiring change (it should, since useQuotes returns no live data for those symbols — applyLiveQuote should no-op)."
+  ],
+  "critical_code_review_comments": [
+    "HeatmapSection: separate code paths for color (live) vs price label (static) causes exactly this class of partial-live bug. Centralise so a single tile object either consumes live quote or static registry — not mixed.",
+    "LiquidityPreview (Liquidity-Zone Analysis module preview) still shows module-header-badge='SIMULATED' because of the generic 'COMING SOON · SIMULATED' module chip. The underlying pool levels (62,081 / 65,268 / 65,502) DO match the live /liquidity-zones terminal pools, so data is live — just the chip is ambiguous. Consider decoupling the module-launch 'coming soon' chip from the feed-liveness chip to avoid user confusion."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend-only this iteration)", "frontend": "5/6 verified (83%)"},
+  "test_credentials": "N/A",
+  "seed_data_creation": "None",
+  "retest_needed": true,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Verified PASS: (a) /liquidity-zones renders proper green/red candlesticks with wicks (not dotted line) and terminal-feed-badge='Live', BTC last ~$63,132; (b) Modules > Market Overview > Crypto row hover shows live 'Bitcoin / US Dollar' detail card with LIVE badge and $63,282; (c) Markets > Crypto card click opens MarketModal with market-modal-badge=LIVE and BTC $63,277; (d) Ticker strip shows BTC/USD 63,283 with ticker-feed-label='Live + simulated'; (e) Heatmap badge correctly flips Live↔Simulated based on category (Live for crypto/forex/commodities, Simulated for india). STILL BROKEN: heatmap crypto tile PRICE labels (BTC $94,320.50) — see action_items. Test selectors used: [data-testid='heatmap-tab-crypto'], [data-testid='heatmap-badge'], [data-testid='overview-row-btc-usd'], [data-testid='market-modal-badge'], [data-testid='terminal-feed-badge'], [data-testid='ticker-feed-label'].",
+  "rca_of_the_issue": "In HeatmapSection.jsx, the fix applied applyLiveQuote to the %-change/color field but did not also overwrite tile.price with liveQuote.price. The stale price is sourced from the simulated registry (same source that caused the original user complaint). Reproduction: open landing page → scroll to Market heatmap section → click 'Crypto' tab → BTC/USD tile label reads $94,320.50 while the ticker above reads $63,283. Mitigation: in the tile data-mapper, replace `price: entry.price` with `price: liveQuote?.price ?? entry.price` (same pattern already used for change %)."
+}

@@ -1,0 +1,2138 @@
+[
+ {
+  "symbol": "EUR/USD",
+  "name": "Euro / US Dollar",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 1.0842,
+  "weight": 60
+ },
+ {
+  "symbol": "GBP/USD",
+  "name": "British Pound / US Dollar",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 1.2694,
+  "weight": 56.8
+ },
+ {
+  "symbol": "USD/JPY",
+  "name": "US Dollar / Japanese Yen",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 154.82,
+  "weight": 53.8
+ },
+ {
+  "symbol": "USD/CHF",
+  "name": "US Dollar / Swiss Franc",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 0.8891,
+  "weight": 50.9
+ },
+ {
+  "symbol": "USD/CAD",
+  "name": "US Dollar / Canadian Dollar",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 1.3945,
+  "weight": 48.2
+ },
+ {
+  "symbol": "AUD/USD",
+  "name": "Australian Dollar / US Dollar",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 0.6512,
+  "weight": 45.6
+ },
+ {
+  "symbol": "NZD/USD",
+  "name": "New Zealand Dollar / US Dollar",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 0.5945,
+  "weight": 43.1
+ },
+ {
+  "symbol": "EUR/GBP",
+  "name": "Euro / British Pound",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 0.8542,
+  "weight": 40.8
+ },
+ {
+  "symbol": "EUR/JPY",
+  "name": "Euro / Japanese Yen",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 167.86,
+  "weight": 38.6
+ },
+ {
+  "symbol": "GBP/JPY",
+  "name": "British Pound / Japanese Yen",
+  "category": "forex",
+  "exchange": "OTC Interbank",
+  "price": 196.52,
+  "weight": 36.6
+ },
+ {
+  "symbol": "BTC/USD",
+  "name": "Bitcoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 94320.5,
+  "weight": 100
+ },
+ {
+  "symbol": "ETH/USD",
+  "name": "Ethereum",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 3412.8,
+  "weight": 94.6
+ },
+ {
+  "symbol": "BNB/USD",
+  "name": "BNB",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 645.2,
+  "weight": 89.6
+ },
+ {
+  "symbol": "SOL/USD",
+  "name": "Solana",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 145.35,
+  "weight": 84.8
+ },
+ {
+  "symbol": "XRP/USD",
+  "name": "XRP",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.6245,
+  "weight": 80.3
+ },
+ {
+  "symbol": "DOGE/USD",
+  "name": "Dogecoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.1582,
+  "weight": 76
+ },
+ {
+  "symbol": "ADA/USD",
+  "name": "Cardano",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.4521,
+  "weight": 71.9
+ },
+ {
+  "symbol": "TRX/USD",
+  "name": "TRON",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.1628,
+  "weight": 68
+ },
+ {
+  "symbol": "AVAX/USD",
+  "name": "Avalanche",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 36.42,
+  "weight": 64.4
+ },
+ {
+  "symbol": "LINK/USD",
+  "name": "Chainlink",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 14.85,
+  "weight": 61
+ },
+ {
+  "symbol": "TON/USD",
+  "name": "Toncoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 5.42,
+  "weight": 57.7
+ },
+ {
+  "symbol": "BCH/USD",
+  "name": "Bitcoin Cash",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 452.3,
+  "weight": 54.6
+ },
+ {
+  "symbol": "DOT/USD",
+  "name": "Polkadot",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 6.85,
+  "weight": 51.7
+ },
+ {
+  "symbol": "LTC/USD",
+  "name": "Litecoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 84.6,
+  "weight": 48.9
+ },
+ {
+  "symbol": "SUI/USD",
+  "name": "Sui",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 3.42,
+  "weight": 46.3
+ },
+ {
+  "symbol": "HBAR/USD",
+  "name": "Hedera",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.1128,
+  "weight": 43.8
+ },
+ {
+  "symbol": "XLM/USD",
+  "name": "Stellar",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.1245,
+  "weight": 41.5
+ },
+ {
+  "symbol": "SHIB/USD",
+  "name": "Shiba Inu",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.0000245,
+  "weight": 39.3
+ },
+ {
+  "symbol": "UNI/USD",
+  "name": "Uniswap",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 9.85,
+  "weight": 37.2
+ },
+ {
+  "symbol": "AAVE/USD",
+  "name": "Aave",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 142.6,
+  "weight": 35.2
+ },
+ {
+  "symbol": "NEAR/USD",
+  "name": "Near Protocol",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 5.85,
+  "weight": 33.3
+ },
+ {
+  "symbol": "APT/USD",
+  "name": "Aptos",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 8.95,
+  "weight": 31.5
+ },
+ {
+  "symbol": "ICP/USD",
+  "name": "Internet Computer",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 12.45,
+  "weight": 29.8
+ },
+ {
+  "symbol": "PEPE/USD",
+  "name": "Pepe",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.0000112,
+  "weight": 28.2
+ },
+ {
+  "symbol": "FIL/USD",
+  "name": "Filecoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 4.85,
+  "weight": 26.7
+ },
+ {
+  "symbol": "ATOM/USD",
+  "name": "Cosmos",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 8.42,
+  "weight": 25.3
+ },
+ {
+  "symbol": "ARB/USD",
+  "name": "Arbitrum",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.85,
+  "weight": 23.9
+ },
+ {
+  "symbol": "OP/USD",
+  "name": "Optimism",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.92,
+  "weight": 22.7
+ },
+ {
+  "symbol": "INJ/USD",
+  "name": "Injective",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 24.5,
+  "weight": 21.4
+ },
+ {
+  "symbol": "RNDR/USD",
+  "name": "Render",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 7.85,
+  "weight": 20.3
+ },
+ {
+  "symbol": "MKR/USD",
+  "name": "Maker",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 2450,
+  "weight": 19.2
+ },
+ {
+  "symbol": "IMX/USD",
+  "name": "Immutable",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.45,
+  "weight": 18.2
+ },
+ {
+  "symbol": "STX/USD",
+  "name": "Stacks",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.85,
+  "weight": 17.2
+ },
+ {
+  "symbol": "CRO/USD",
+  "name": "Cronos",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.0925,
+  "weight": 16.3
+ },
+ {
+  "symbol": "VET/USD",
+  "name": "VeChain",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.0285,
+  "weight": 15.4
+ },
+ {
+  "symbol": "FTM/USD",
+  "name": "Fantom",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.72,
+  "weight": 14.6
+ },
+ {
+  "symbol": "ALGO/USD",
+  "name": "Algorand",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.18,
+  "weight": 13.8
+ },
+ {
+  "symbol": "GRT/USD",
+  "name": "The Graph",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.285,
+  "weight": 13.1
+ },
+ {
+  "symbol": "SAND/USD",
+  "name": "The Sandbox",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.42,
+  "weight": 12.4
+ },
+ {
+  "symbol": "MANA/USD",
+  "name": "Decentraland",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.385,
+  "weight": 11.7
+ },
+ {
+  "symbol": "AXS/USD",
+  "name": "Axie Infinity",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 6.25,
+  "weight": 11.1
+ },
+ {
+  "symbol": "THETA/USD",
+  "name": "Theta Network",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.92,
+  "weight": 10.5
+ },
+ {
+  "symbol": "EGLD/USD",
+  "name": "MultiversX",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 38.5,
+  "weight": 9.9
+ },
+ {
+  "symbol": "XTZ/USD",
+  "name": "Tezos",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.92,
+  "weight": 9.4
+ },
+ {
+  "symbol": "EOS/USD",
+  "name": "EOS",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.78,
+  "weight": 8.9
+ },
+ {
+  "symbol": "KAVA/USD",
+  "name": "Kava",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.52,
+  "weight": 8.4
+ },
+ {
+  "symbol": "APE/USD",
+  "name": "ApeCoin",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.15,
+  "weight": 8
+ },
+ {
+  "symbol": "CHZ/USD",
+  "name": "Chiliz",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 0.085,
+  "weight": 7.5
+ },
+ {
+  "symbol": "COMP/USD",
+  "name": "Compound",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 52.4,
+  "weight": 7.1
+ },
+ {
+  "symbol": "SNX/USD",
+  "name": "Synthetix",
+  "category": "crypto",
+  "exchange": "Aggregated Spot",
+  "price": 1.85,
+  "weight": 6.8
+ },
+ {
+  "symbol": "RELIANCE",
+  "name": "Reliance Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2912.4,
+  "weight": 80
+ },
+ {
+  "symbol": "TCS",
+  "name": "Tata Consultancy Services",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 4105.25,
+  "weight": 75.7
+ },
+ {
+  "symbol": "HDFCBANK",
+  "name": "HDFC Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1642.8,
+  "weight": 71.7
+ },
+ {
+  "symbol": "ICICIBANK",
+  "name": "ICICI Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1092.15,
+  "weight": 67.8
+ },
+ {
+  "symbol": "INFY",
+  "name": "Infosys",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1562.4,
+  "weight": 64.2
+ },
+ {
+  "symbol": "HINDUNILVR",
+  "name": "Hindustan Unilever",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2452.1,
+  "weight": 60.8
+ },
+ {
+  "symbol": "ITC",
+  "name": "ITC Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 462.35,
+  "weight": 57.5
+ },
+ {
+  "symbol": "SBIN",
+  "name": "State Bank of India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 782.5,
+  "weight": 54.4
+ },
+ {
+  "symbol": "BHARTIARTL",
+  "name": "Bharti Airtel",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1245.6,
+  "weight": 51.5
+ },
+ {
+  "symbol": "KOTAKBANK",
+  "name": "Kotak Mahindra Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1785.3,
+  "weight": 48.8
+ },
+ {
+  "symbol": "LT",
+  "name": "Larsen & Toubro",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3542.75,
+  "weight": 46.2
+ },
+ {
+  "symbol": "AXISBANK",
+  "name": "Axis Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1142.9,
+  "weight": 43.7
+ },
+ {
+  "symbol": "ASIANPAINT",
+  "name": "Asian Paints",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2985.4,
+  "weight": 41.3
+ },
+ {
+  "symbol": "MARUTI",
+  "name": "Maruti Suzuki",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 12452,
+  "weight": 39.1
+ },
+ {
+  "symbol": "SUNPHARMA",
+  "name": "Sun Pharmaceutical",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1542.65,
+  "weight": 37
+ },
+ {
+  "symbol": "TITAN",
+  "name": "Titan Company",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3385.2,
+  "weight": 35.1
+ },
+ {
+  "symbol": "ULTRACEMCO",
+  "name": "UltraTech Cement",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 10852,
+  "weight": 33.2
+ },
+ {
+  "symbol": "BAJFINANCE",
+  "name": "Bajaj Finance",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6852.3,
+  "weight": 31.4
+ },
+ {
+  "symbol": "NESTLEIND",
+  "name": "Nestle India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2485.5,
+  "weight": 29.7
+ },
+ {
+  "symbol": "WIPRO",
+  "name": "Wipro",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 485.6,
+  "weight": 28.1
+ },
+ {
+  "symbol": "M&M",
+  "name": "Mahindra & Mahindra",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2842.15,
+  "weight": 26.6
+ },
+ {
+  "symbol": "NTPC",
+  "name": "NTPC Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 362.4,
+  "weight": 25.2
+ },
+ {
+  "symbol": "HCLTECH",
+  "name": "HCL Technologies",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1452.8,
+  "weight": 23.9
+ },
+ {
+  "symbol": "POWERGRID",
+  "name": "Power Grid Corp",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 295.75,
+  "weight": 22.6
+ },
+ {
+  "symbol": "TATAMOTORS",
+  "name": "Tata Motors",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 952.3,
+  "weight": 21.4
+ },
+ {
+  "symbol": "TATASTEEL",
+  "name": "Tata Steel",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 165.85,
+  "weight": 20.2
+ },
+ {
+  "symbol": "ADANIENT",
+  "name": "Adani Enterprises",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3052.4,
+  "weight": 19.1
+ },
+ {
+  "symbol": "ADANIPORTS",
+  "name": "Adani Ports & SEZ",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1342.75,
+  "weight": 18.1
+ },
+ {
+  "symbol": "COALINDIA",
+  "name": "Coal India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 472.6,
+  "weight": 17.2
+ },
+ {
+  "symbol": "HDFCLIFE",
+  "name": "HDFC Life Insurance",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 642.3,
+  "weight": 16.2
+ },
+ {
+  "symbol": "BAJAJAUTO",
+  "name": "Bajaj Auto",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 8952,
+  "weight": 15.4
+ },
+ {
+  "symbol": "INDUSINDBK",
+  "name": "IndusInd Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1452.2,
+  "weight": 14.5
+ },
+ {
+  "symbol": "HINDZINC",
+  "name": "Hindustan Zinc",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 512.4,
+  "weight": 13.8
+ },
+ {
+  "symbol": "JSWSTEEL",
+  "name": "JSW Steel",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 912.65,
+  "weight": 13
+ },
+ {
+  "symbol": "TECHM",
+  "name": "Tech Mahindra",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1612.3,
+  "weight": 12.3
+ },
+ {
+  "symbol": "ONGC",
+  "name": "Oil & Natural Gas Corp",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 272.45,
+  "weight": 11.7
+ },
+ {
+  "symbol": "GRASIM",
+  "name": "Grasim Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2452.6,
+  "weight": 11
+ },
+ {
+  "symbol": "SBILIFE",
+  "name": "SBI Life Insurance",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1512.8,
+  "weight": 10.5
+ },
+ {
+  "symbol": "DRREDDY",
+  "name": "Dr Reddy's Laboratories",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6252.4,
+  "weight": 9.9
+ },
+ {
+  "symbol": "CIPLA",
+  "name": "Cipla",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1492.35,
+  "weight": 9.4
+ },
+ {
+  "symbol": "EICHERMOT",
+  "name": "Eicher Motors",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 4852,
+  "weight": 8.9
+ },
+ {
+  "symbol": "BRITANNIA",
+  "name": "Britannia Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 5152.6,
+  "weight": 8.4
+ },
+ {
+  "symbol": "BPCL",
+  "name": "Bharat Petroleum",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 612.3,
+  "weight": 7.9
+ },
+ {
+  "symbol": "HEROMOTOCO",
+  "name": "Hero MotoCorp",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 5452.8,
+  "weight": 7.5
+ },
+ {
+  "symbol": "DIVISLAB",
+  "name": "Divi's Laboratories",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 5452.15,
+  "weight": 7.1
+ },
+ {
+  "symbol": "APOLLOHOSP",
+  "name": "Apollo Hospitals",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6452.4,
+  "weight": 6.7
+ },
+ {
+  "symbol": "TATACONSUM",
+  "name": "Tata Consumer Products",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1092.75,
+  "weight": 6.4
+ },
+ {
+  "symbol": "UPL",
+  "name": "UPL Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 552.3,
+  "weight": 6
+ },
+ {
+  "symbol": "BAJAJFINSV",
+  "name": "Bajaj Finserv",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1612.85,
+  "weight": 5.7
+ },
+ {
+  "symbol": "HINDALCO",
+  "name": "Hindalco Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 652.4,
+  "weight": 5.4
+ },
+ {
+  "symbol": "PIDILITIND",
+  "name": "Pidilite Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3052.2,
+  "weight": 5.1
+ },
+ {
+  "symbol": "VEDL",
+  "name": "Vedanta",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 452.65,
+  "weight": 4.8
+ },
+ {
+  "symbol": "HAVELLS",
+  "name": "Havells India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1652.8,
+  "weight": 4.6
+ },
+ {
+  "symbol": "DABUR",
+  "name": "Dabur India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 612.45,
+  "weight": 4.3
+ },
+ {
+  "symbol": "BANKBARODA",
+  "name": "Bank of Baroda",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 252.3,
+  "weight": 4.1
+ },
+ {
+  "symbol": "GAIL",
+  "name": "GAIL India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 212.85,
+  "weight": 3.9
+ },
+ {
+  "symbol": "ICICIPRULI",
+  "name": "ICICI Prudential Life",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 652.4,
+  "weight": 3.7
+ },
+ {
+  "symbol": "INDIGO",
+  "name": "InterGlobe Aviation",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 4252.6,
+  "weight": 3.5
+ },
+ {
+  "symbol": "MOTHERSON",
+  "name": "Samvardhana Motherson",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 192.75,
+  "weight": 3.3
+ },
+ {
+  "symbol": "TVSMOTOR",
+  "name": "TVS Motor Company",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2452.3,
+  "weight": 3.1
+ },
+ {
+  "symbol": "LUPIN",
+  "name": "Lupin",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1652.85,
+  "weight": 3
+ },
+ {
+  "symbol": "PNB",
+  "name": "Punjab National Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 122.4,
+  "weight": 2.8
+ },
+ {
+  "symbol": "MUTHOOTFIN",
+  "name": "Muthoot Finance",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1852.6,
+  "weight": 2.6
+ },
+ {
+  "symbol": "AUROPHARMA",
+  "name": "Aurobindo Pharma",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1252.35,
+  "weight": 2.5
+ },
+ {
+  "symbol": "BOSCHLTD",
+  "name": "Bosch Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 28520,
+  "weight": 2.4
+ },
+ {
+  "symbol": "AMBUJACEM",
+  "name": "Ambuja Cements",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 652.8,
+  "weight": 2.2
+ },
+ {
+  "symbol": "COLPAL",
+  "name": "Colgate-Palmolive India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2952.4,
+  "weight": 2.1
+ },
+ {
+  "symbol": "MARICO",
+  "name": "Marico",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 612.65,
+  "weight": 2
+ },
+ {
+  "symbol": "SIEMENS",
+  "name": "Siemens India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6852.3,
+  "weight": 1.9
+ },
+ {
+  "symbol": "DLF",
+  "name": "DLF Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 852.45,
+  "weight": 1.8
+ },
+ {
+  "symbol": "ZOMATO",
+  "name": "Zomato",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 262.8,
+  "weight": 1.7
+ },
+ {
+  "symbol": "PAYTM",
+  "name": "One 97 Communications",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 452.3,
+  "weight": 1.6
+ },
+ {
+  "symbol": "NYKAA",
+  "name": "FSN E-Commerce Ventures",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 182.65,
+  "weight": 1.5
+ },
+ {
+  "symbol": "IRCTC",
+  "name": "IRCTC",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 952.4,
+  "weight": 1.4
+ },
+ {
+  "symbol": "TORNTPHARM",
+  "name": "Torrent Pharmaceuticals",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2652.8,
+  "weight": 1.4
+ },
+ {
+  "symbol": "ABB",
+  "name": "ABB India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 7252.4,
+  "weight": 1.3
+ },
+ {
+  "symbol": "ADANIGREEN",
+  "name": "Adani Green Energy",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1852.65,
+  "weight": 1.2
+ },
+ {
+  "symbol": "ADANIPOWER",
+  "name": "Adani Power",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 552.3,
+  "weight": 1.2
+ },
+ {
+  "symbol": "ATGL",
+  "name": "Adani Total Gas",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 912.85,
+  "weight": 1.1
+ },
+ {
+  "symbol": "BHEL",
+  "name": "Bharat Heavy Electricals",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 252.4,
+  "weight": 1
+ },
+ {
+  "symbol": "BEL",
+  "name": "Bharat Electronics",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 282.65,
+  "weight": 1
+ },
+ {
+  "symbol": "CANBK",
+  "name": "Canara Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 112.8,
+  "weight": 0.9
+ },
+ {
+  "symbol": "CHOLAFIN",
+  "name": "Cholamandalam Investment",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1252.4,
+  "weight": 0.9
+ },
+ {
+  "symbol": "CUMMINSIND",
+  "name": "Cummins India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3652.65,
+  "weight": 0.8
+ },
+ {
+  "symbol": "DMART",
+  "name": "Avenue Supermarts",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3852.3,
+  "weight": 0.8
+ },
+ {
+  "symbol": "GODREJCP",
+  "name": "Godrej Consumer Products",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1252.85,
+  "weight": 0.7
+ },
+ {
+  "symbol": "ICICIGI",
+  "name": "ICICI Lombard",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1852.4,
+  "weight": 0.7
+ },
+ {
+  "symbol": "IDBI",
+  "name": "IDBI Bank",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 92.65,
+  "weight": 0.7
+ },
+ {
+  "symbol": "JIOFIN",
+  "name": "Jio Financial Services",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 342.8,
+  "weight": 0.6
+ },
+ {
+  "symbol": "LODHA",
+  "name": "Macrotech Developers",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 1252.4,
+  "weight": 0.6
+ },
+ {
+  "symbol": "LTTS",
+  "name": "L&T Technology Services",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 5452.65,
+  "weight": 0.6
+ },
+ {
+  "symbol": "MANKIND",
+  "name": "Mankind Pharma",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2152.3,
+  "weight": 0.5
+ },
+ {
+  "symbol": "NAUKRI",
+  "name": "Info Edge India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6452.85,
+  "weight": 0.5
+ },
+ {
+  "symbol": "PERSISTENT",
+  "name": "Persistent Systems",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 4252.4,
+  "weight": 0.5
+ },
+ {
+  "symbol": "PIIND",
+  "name": "PI Industries",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 3852.65,
+  "weight": 0.5
+ },
+ {
+  "symbol": "POLYCAB",
+  "name": "Polycab India",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 6252.3,
+  "weight": 0.4
+ },
+ {
+  "symbol": "RECLTD",
+  "name": "REC Ltd",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 512.85,
+  "weight": 0.4
+ },
+ {
+  "symbol": "PFC",
+  "name": "Power Finance Corp",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 452.4,
+  "weight": 0.4
+ },
+ {
+  "symbol": "SHRIRAMFIN",
+  "name": "Shriram Finance",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 2852.65,
+  "weight": 0.4
+ },
+ {
+  "symbol": "TATAPOWER",
+  "name": "Tata Power",
+  "category": "india",
+  "exchange": "NSE",
+  "price": 412.8,
+  "weight": 0.3
+ },
+ {
+  "symbol": "AAPL",
+  "name": "Apple Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 232.1,
+  "weight": 100
+ },
+ {
+  "symbol": "MSFT",
+  "name": "Microsoft Corp.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 428.55,
+  "weight": 94.6
+ },
+ {
+  "symbol": "NVDA",
+  "name": "NVIDIA Corp.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 131.25,
+  "weight": 89.6
+ },
+ {
+  "symbol": "GOOGL",
+  "name": "Alphabet Inc. Class A",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 178.9,
+  "weight": 84.8
+ },
+ {
+  "symbol": "AMZN",
+  "name": "Amazon.com Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 197.12,
+  "weight": 80.3
+ },
+ {
+  "symbol": "META",
+  "name": "Meta Platforms",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 585.4,
+  "weight": 76
+ },
+ {
+  "symbol": "TSLA",
+  "name": "Tesla Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 248.98,
+  "weight": 71.9
+ },
+ {
+  "symbol": "NFLX",
+  "name": "Netflix Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 685.2,
+  "weight": 68
+ },
+ {
+  "symbol": "AMD",
+  "name": "Advanced Micro Devices",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 152.4,
+  "weight": 64.4
+ },
+ {
+  "symbol": "AVGO",
+  "name": "Broadcom Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 172.85,
+  "weight": 61
+ },
+ {
+  "symbol": "COST",
+  "name": "Costco Wholesale",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 885.3,
+  "weight": 57.7
+ },
+ {
+  "symbol": "ORCL",
+  "name": "Oracle Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 142.6,
+  "weight": 54.6
+ },
+ {
+  "symbol": "CRM",
+  "name": "Salesforce Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 285.4,
+  "weight": 51.7
+ },
+ {
+  "symbol": "CSCO",
+  "name": "Cisco Systems",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 52.85,
+  "weight": 48.9
+ },
+ {
+  "symbol": "INTC",
+  "name": "Intel Corp.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 24.35,
+  "weight": 46.3
+ },
+ {
+  "symbol": "QCOM",
+  "name": "Qualcomm Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 172.6,
+  "weight": 43.8
+ },
+ {
+  "symbol": "AMGN",
+  "name": "Amgen Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 285.4,
+  "weight": 41.5
+ },
+ {
+  "symbol": "ADBE",
+  "name": "Adobe Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 552.8,
+  "weight": 39.3
+ },
+ {
+  "symbol": "BKNG",
+  "name": "Booking Holdings",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 3850,
+  "weight": 37.2
+ },
+ {
+  "symbol": "ISRG",
+  "name": "Intuitive Surgical",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 425.6,
+  "weight": 35.2
+ },
+ {
+  "symbol": "MDLZ",
+  "name": "Mondelez International",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 68.9,
+  "weight": 33.3
+ },
+ {
+  "symbol": "ADI",
+  "name": "Analog Devices",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 225.4,
+  "weight": 31.5
+ },
+ {
+  "symbol": "VRTX",
+  "name": "Vertex Pharmaceuticals",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 452.8,
+  "weight": 29.8
+ },
+ {
+  "symbol": "REGN",
+  "name": "Regeneron Pharmaceuticals",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 985.2,
+  "weight": 28.2
+ },
+ {
+  "symbol": "LRCX",
+  "name": "Lam Research",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 72.85,
+  "weight": 26.7
+ },
+ {
+  "symbol": "PYPL",
+  "name": "PayPal Holdings",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 68.4,
+  "weight": 25.3
+ },
+ {
+  "symbol": "MU",
+  "name": "Micron Technology",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 98.6,
+  "weight": 23.9
+ },
+ {
+  "symbol": "NOW",
+  "name": "ServiceNow Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 885.2,
+  "weight": 22.7
+ },
+ {
+  "symbol": "PANW",
+  "name": "Palo Alto Networks",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 342.8,
+  "weight": 21.4
+ },
+ {
+  "symbol": "SBUX",
+  "name": "Starbucks Corp.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 98.4,
+  "weight": 20.3
+ },
+ {
+  "symbol": "KHC",
+  "name": "Kraft Heinz",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 35.2,
+  "weight": 19.2
+ },
+ {
+  "symbol": "TMO",
+  "name": "Thermo Fisher Scientific",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 585.6,
+  "weight": 18.2
+ },
+ {
+  "symbol": "ACN",
+  "name": "Accenture",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 342.4,
+  "weight": 17.2
+ },
+ {
+  "symbol": "ADP",
+  "name": "Automatic Data Processing",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 285.8,
+  "weight": 16.3
+ },
+ {
+  "symbol": "TXN",
+  "name": "Texas Instruments",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 198.4,
+  "weight": 15.4
+ },
+ {
+  "symbol": "INTU",
+  "name": "Intuit Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 625.4,
+  "weight": 14.6
+ },
+ {
+  "symbol": "AMAT",
+  "name": "Applied Materials",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 172.8,
+  "weight": 13.8
+ },
+ {
+  "symbol": "GILD",
+  "name": "Gilead Sciences",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 72.6,
+  "weight": 13.1
+ },
+ {
+  "symbol": "SYK",
+  "name": "Stryker Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 342.4,
+  "weight": 12.4
+ },
+ {
+  "symbol": "ZTS",
+  "name": "Zoetis Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 182.8,
+  "weight": 11.7
+ },
+ {
+  "symbol": "CME",
+  "name": "CME Group",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 212.4,
+  "weight": 11.1
+ },
+ {
+  "symbol": "ICE",
+  "name": "Intercontinental Exchange",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 152.6,
+  "weight": 10.5
+ },
+ {
+  "symbol": "ABNB",
+  "name": "Airbnb Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 142.8,
+  "weight": 9.9
+ },
+ {
+  "symbol": "DDOG",
+  "name": "Datadog Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 128.4,
+  "weight": 9.4
+ },
+ {
+  "symbol": "TEAM",
+  "name": "Atlassian Corp.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 228.6,
+  "weight": 8.9
+ },
+ {
+  "symbol": "BRK-B",
+  "name": "Berkshire Hathaway B",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 452.8,
+  "weight": 8.4
+ },
+ {
+  "symbol": "JPM",
+  "name": "JPMorgan Chase",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 212.4,
+  "weight": 8
+ },
+ {
+  "symbol": "V",
+  "name": "Visa Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 285.6,
+  "weight": 7.5
+ },
+ {
+  "symbol": "MA",
+  "name": "Mastercard Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 485.2,
+  "weight": 7.1
+ },
+ {
+  "symbol": "UNH",
+  "name": "UnitedHealth Group",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 585.4,
+  "weight": 6.8
+ },
+ {
+  "symbol": "XOM",
+  "name": "Exxon Mobil",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 118.6,
+  "weight": 6.4
+ },
+ {
+  "symbol": "JNJ",
+  "name": "Johnson & Johnson",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 152.4,
+  "weight": 6.1
+ },
+ {
+  "symbol": "PG",
+  "name": "Procter & Gamble",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 168.8,
+  "weight": 5.7
+ },
+ {
+  "symbol": "HD",
+  "name": "Home Depot",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 368.4,
+  "weight": 5.4
+ },
+ {
+  "symbol": "LLY",
+  "name": "Eli Lilly",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 785.2,
+  "weight": 5.1
+ },
+ {
+  "symbol": "ABBV",
+  "name": "AbbVie Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 172.6,
+  "weight": 4.9
+ },
+ {
+  "symbol": "CVX",
+  "name": "Chevron Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 158.4,
+  "weight": 4.6
+ },
+ {
+  "symbol": "MRK",
+  "name": "Merck & Co.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 112.8,
+  "weight": 4.3
+ },
+ {
+  "symbol": "WMT",
+  "name": "Walmart Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 68.4,
+  "weight": 4.1
+ },
+ {
+  "symbol": "PEP",
+  "name": "PepsiCo Inc.",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 172.6,
+  "weight": 3.9
+ },
+ {
+  "symbol": "KO",
+  "name": "Coca-Cola Co.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 62.8,
+  "weight": 3.7
+ },
+ {
+  "symbol": "BAC",
+  "name": "Bank of America",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 42.6,
+  "weight": 3.5
+ },
+ {
+  "symbol": "MCD",
+  "name": "McDonald's Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 285.4,
+  "weight": 3.3
+ },
+ {
+  "symbol": "ABT",
+  "name": "Abbott Laboratories",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 112.8,
+  "weight": 3.1
+ },
+ {
+  "symbol": "DHR",
+  "name": "Danaher Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 252.6,
+  "weight": 3
+ },
+ {
+  "symbol": "LIN",
+  "name": "Linde plc",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 452.8,
+  "weight": 2.8
+ },
+ {
+  "symbol": "DIS",
+  "name": "Walt Disney Co.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 98.4,
+  "weight": 2.7
+ },
+ {
+  "symbol": "VZ",
+  "name": "Verizon Communications",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 42.6,
+  "weight": 2.5
+ },
+ {
+  "symbol": "WFC",
+  "name": "Wells Fargo",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 58.8,
+  "weight": 2.4
+ },
+ {
+  "symbol": "PM",
+  "name": "Philip Morris International",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 98.4,
+  "weight": 2.2
+ },
+ {
+  "symbol": "NEE",
+  "name": "NextEra Energy",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 72.6,
+  "weight": 2.1
+ },
+ {
+  "symbol": "MS",
+  "name": "Morgan Stanley",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 98.4,
+  "weight": 2
+ },
+ {
+  "symbol": "HON",
+  "name": "Honeywell International",
+  "category": "us",
+  "exchange": "NASDAQ",
+  "price": 212.6,
+  "weight": 1.9
+ },
+ {
+  "symbol": "IBM",
+  "name": "IBM Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 182.8,
+  "weight": 1.8
+ },
+ {
+  "symbol": "UNP",
+  "name": "Union Pacific",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 242.4,
+  "weight": 1.7
+ },
+ {
+  "symbol": "CAT",
+  "name": "Caterpillar Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 342.6,
+  "weight": 1.6
+ },
+ {
+  "symbol": "GE",
+  "name": "GE Aerospace",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 172.8,
+  "weight": 1.5
+ },
+ {
+  "symbol": "RTX",
+  "name": "RTX Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 118.4,
+  "weight": 1.4
+ },
+ {
+  "symbol": "LOW",
+  "name": "Lowe's Companies",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 242.6,
+  "weight": 1.4
+ },
+ {
+  "symbol": "SPGI",
+  "name": "S&P Global",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 452.8,
+  "weight": 1.3
+ },
+ {
+  "symbol": "BLK",
+  "name": "BlackRock Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 885.4,
+  "weight": 1.2
+ },
+ {
+  "symbol": "DE",
+  "name": "Deere & Company",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 385.2,
+  "weight": 1.2
+ },
+ {
+  "symbol": "ELV",
+  "name": "Elevance Health",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 512.6,
+  "weight": 1.1
+ },
+ {
+  "symbol": "PLD",
+  "name": "Prologis Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 128.4,
+  "weight": 1
+ },
+ {
+  "symbol": "CB",
+  "name": "Chubb Ltd",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 262.8,
+  "weight": 1
+ },
+ {
+  "symbol": "PGR",
+  "name": "Progressive Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 242.4,
+  "weight": 0.9
+ },
+ {
+  "symbol": "SO",
+  "name": "Southern Company",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 82.6,
+  "weight": 0.9
+ },
+ {
+  "symbol": "DUK",
+  "name": "Duke Energy",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 108.4,
+  "weight": 0.8
+ },
+ {
+  "symbol": "BSX",
+  "name": "Boston Scientific",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 82.8,
+  "weight": 0.8
+ },
+ {
+  "symbol": "NOC",
+  "name": "Northrop Grumman",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 485.4,
+  "weight": 0.7
+ },
+ {
+  "symbol": "MMC",
+  "name": "Marsh McLennan",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 212.6,
+  "weight": 0.7
+ },
+ {
+  "symbol": "CI",
+  "name": "Cigna Group",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 342.8,
+  "weight": 0.7
+ },
+ {
+  "symbol": "AON",
+  "name": "Aon plc",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 342.4,
+  "weight": 0.6
+ },
+ {
+  "symbol": "C",
+  "name": "Citigroup Inc.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 62.8,
+  "weight": 0.6
+ },
+ {
+  "symbol": "USB",
+  "name": "US Bancorp",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 48.4,
+  "weight": 0.6
+ },
+ {
+  "symbol": "TGT",
+  "name": "Target Corp.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 152.6,
+  "weight": 0.5
+ },
+ {
+  "symbol": "F",
+  "name": "Ford Motor Co.",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 11.2,
+  "weight": 0.5
+ },
+ {
+  "symbol": "GM",
+  "name": "General Motors",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 48.6,
+  "weight": 0.5
+ },
+ {
+  "symbol": "DAL",
+  "name": "Delta Air Lines",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 52.4,
+  "weight": 0.5
+ },
+ {
+  "symbol": "COP",
+  "name": "ConocoPhillips",
+  "category": "us",
+  "exchange": "NYSE",
+  "price": 118.8,
+  "weight": 0.4
+ },
+ {
+  "symbol": "XAU/USD",
+  "name": "Gold / US Dollar",
+  "category": "commodity",
+  "exchange": "COMEX",
+  "price": 2745.8,
+  "weight": 40
+ },
+ {
+  "symbol": "XAG/USD",
+  "name": "Silver / US Dollar",
+  "category": "commodity",
+  "exchange": "COMEX",
+  "price": 31.42,
+  "weight": 37.9
+ },
+ {
+  "symbol": "USOIL",
+  "name": "WTI Crude Oil",
+  "category": "commodity",
+  "exchange": "NYMEX",
+  "price": 78.35,
+  "weight": 35.8
+ },
+ {
+  "symbol": "NIFTY 50",
+  "name": "NIFTY 50 Index",
+  "category": "index",
+  "exchange": "NSE",
+  "price": 24850.15,
+  "weight": 30
+ },
+ {
+  "symbol": "BANK NIFTY",
+  "name": "Nifty Bank Index",
+  "category": "index",
+  "exchange": "NSE",
+  "price": 51220.4,
+  "weight": 28.4
+ },
+ {
+  "symbol": "SENSEX",
+  "name": "BSE Sensex",
+  "category": "index",
+  "exchange": "BSE",
+  "price": 81506.09,
+  "weight": 26.9
+ },
+ {
+  "symbol": "FINNIFTY",
+  "name": "Nifty Financial Services",
+  "category": "index",
+  "exchange": "NSE",
+  "price": 23915.6,
+  "weight": 25.4
+ }
+]
