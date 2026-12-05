@@ -12,12 +12,14 @@
  * - Distribution Metrics: Distribution Bar Flag, Body Count, Range Count
  */
 
+const r5 = (v) => (v == null || isNaN(v) ? null : Math.round(v * 100000) / 100000);
+
 export function calculateEMA(candles, period) {
   if (!candles || candles.length === 0) return [];
   const k = 2 / (period + 1);
   const ema = [];
   let prevEma = candles[0].close;
-  
+
   for (let i = 0; i < candles.length; i++) {
     const c = candles[i].close;
     if (i === 0) {
@@ -27,10 +29,115 @@ export function calculateEMA(candles, period) {
     }
     ema.push({
       time: candles[i].time,
-      value: Math.round(prevEma * 100) / 100,
+      value: r5(prevEma),
     });
   }
   return ema;
+}
+
+export function calculateSMA(candles, period) {
+  if (!candles || candles.length < period) return [];
+  const sma = [];
+  let sum = 0;
+  for (let i = 0; i < candles.length; i++) {
+    sum += candles[i].close;
+    if (i >= period) sum -= candles[i - period].close;
+    if (i >= period - 1) {
+      sma.push({ time: candles[i].time, value: r5(sum / period) });
+    }
+  }
+  return sma;
+}
+
+export function calculateVWAP(candles) {
+  if (!candles || candles.length === 0) return [];
+  const vwap = [];
+  let curDate = null;
+  let cumPV = 0;
+  let cumV = 0;
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const dateKey =
+      typeof c.rawTime === "string"
+        ? c.rawTime.slice(0, 10)
+        : typeof c.time === "string"
+        ? c.time.slice(0, 10)
+        : new Date(c.time * 1000).toISOString().slice(0, 10);
+
+    if (curDate !== dateKey) {
+      curDate = dateKey;
+      cumPV = 0;
+      cumV = 0;
+    }
+    const tp = (c.high + c.low + c.close) / 3;
+    const vol = c.volume && c.volume > 0 ? c.volume : 1;
+    cumPV += tp * vol;
+    cumV += vol;
+    vwap.push({ time: c.time, value: r5(cumPV / cumV) });
+  }
+  return vwap;
+}
+
+export function calculateMACD(candles, fast = 12, slow = 26, signalPeriod = 9) {
+  if (!candles || candles.length < slow) return { macd: [], signal: [], histogram: [] };
+  const kFast = 2 / (fast + 1);
+  const kSlow = 2 / (slow + 1);
+  const kSig = 2 / (signalPeriod + 1);
+
+  let emaF = candles[0].close;
+  let emaS = candles[0].close;
+  let sig = null;
+  const macd = [];
+  const signal = [];
+  const histogram = [];
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i].close;
+    if (i > 0) {
+      emaF = c * kFast + emaF * (1 - kFast);
+      emaS = c * kSlow + emaS * (1 - kSlow);
+    }
+    if (i >= slow - 1) {
+      const mVal = emaF - emaS;
+      if (sig === null) sig = mVal;
+      else sig = mVal * kSig + sig * (1 - kSig);
+      const hVal = mVal - sig;
+      macd.push({ time: candles[i].time, value: r5(mVal) });
+      signal.push({ time: candles[i].time, value: r5(sig) });
+      histogram.push({
+        time: candles[i].time,
+        value: r5(hVal),
+        color: hVal >= 0 ? "rgba(16, 185, 129, 0.72)" : "rgba(244, 63, 94, 0.72)",
+      });
+    }
+  }
+  return { macd, signal, histogram };
+}
+
+export function calculateHeikinAshi(candles) {
+  if (!candles || candles.length === 0) return [];
+  const ha = [];
+  let prevOpen = (candles[0].open + candles[0].close) / 2;
+  let prevClose = (candles[0].open + candles[0].high + candles[0].low + candles[0].close) / 4;
+
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const haClose = (c.open + c.high + c.low + c.close) / 4;
+    const haOpen = i === 0 ? prevOpen : (prevOpen + prevClose) / 2;
+    const haHigh = Math.max(c.high, haOpen, haClose);
+    const haLow = Math.min(c.low, haOpen, haClose);
+    ha.push({
+      ...c,
+      open: r5(haOpen),
+      high: r5(haHigh),
+      low: r5(haLow),
+      close: r5(haClose),
+    });
+    prevOpen = haOpen;
+    prevClose = haClose;
+  }
+  return ha;
 }
 
 export function calculateBollingerBands(candles, period = 20, mult25 = 2.5, mult30 = 3.0) {
@@ -59,12 +166,12 @@ export function calculateBollingerBands(candles, period = 20, mult25 = 2.5, mult
     }
     const std = Math.sqrt(varSum / period);
 
-    const bVal = Math.round(mean * 100) / 100;
+    const bVal = r5(mean);
     basis.push({ time, value: bVal });
-    u25.push({ time, value: Math.round((mean + mult25 * std) * 100) / 100 });
-    l25.push({ time, value: Math.round((mean - mult25 * std) * 100) / 100 });
-    u30.push({ time, value: Math.round((mean + mult30 * std) * 100) / 100 });
-    l30.push({ time, value: Math.round((mean - mult30 * std) * 100) / 100 });
+    u25.push({ time, value: r5(mean + mult25 * std) });
+    l25.push({ time, value: r5(mean - mult25 * std) });
+    u30.push({ time, value: r5(mean + mult30 * std) });
+    l30.push({ time, value: r5(mean - mult30 * std) });
   }
 
   return { basis, u25, l25, u30, l30 };

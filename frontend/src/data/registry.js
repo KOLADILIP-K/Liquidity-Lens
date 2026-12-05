@@ -36,8 +36,8 @@ const FOREX = [
 
 // 50 crypto majors — stablecoins, wrapped tokens and duplicates excluded
 const CRYPTO = [
-  ["BTC/USD", "Bitcoin", 94320.5],
-  ["ETH/USD", "Ethereum", 3412.8],
+  ["BTC/USD", "Bitcoin", 83623.6],
+  ["ETH/USD", "Ethereum", 2421.6],
   ["BNB/USD", "BNB", 645.2],
   ["SOL/USD", "Solana", 145.35],
   ["XRP/USD", "XRP", 0.6245],
@@ -298,13 +298,13 @@ const US = [
 
 // Auxiliary group — powers landing ticker, cards and popups
 const COMMODITIES = [
-  ["XAU/USD", "Gold / US Dollar", "COMEX", 2745.8],
-  ["XAG/USD", "Silver / US Dollar", "COMEX", 31.42],
+  ["XAU/USD", "Gold / US Dollar", "COMEX", 4165.27],
+  ["XAG/USD", "Silver / US Dollar", "COMEX", 56.836],
   ["USOIL", "WTI Crude Oil", "NYMEX", 78.35],
 ];
 
 const INDICES = [
-  ["NIFTY 50", "NIFTY 50 Index", "NSE", 24850.15],
+  ["NIFTY 50", "NIFTY 50 Index", "NSE", 25044.65],
   ["BANK NIFTY", "Nifty Bank Index", "NSE", 51220.4],
   ["SENSEX", "BSE Sensex", "BSE", 81506.09],
   ["FINNIFTY", "Nifty Financial Services", "NSE", 23915.6],
@@ -322,8 +322,10 @@ export const INSTRUMENTS = [
 export const instrumentBySymbol = Object.fromEntries(INSTRUMENTS.map((i) => [i.symbol, i]));
 
 export const SELECTOR_CATEGORIES = [
-  { id: "forex", label: "Forex" },
+  { id: "index", label: "Indices" },
+  { id: "commodity", label: "Commodities" },
   { id: "crypto", label: "Crypto" },
+  { id: "forex", label: "Forex" },
   { id: "india", label: "Indian Stocks" },
   { id: "us", label: "US Stocks" },
 ];
@@ -338,6 +340,7 @@ export const CATEGORY_LABELS = {
 };
 
 export const decimalsFor = (symbol) => {
+  if (symbol === "XAG/USD" || symbol === "XAGUSD") return 3;
   const rec = instrumentBySymbol[symbol];
   const p = rec?.price ?? 100;
   if (rec?.category === "forex") return symbol.includes("JPY") ? 3 : 4;

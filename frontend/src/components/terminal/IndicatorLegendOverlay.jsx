@@ -128,14 +128,66 @@ export const IndicatorLegendOverlay = ({
     });
   }
 
+  if (indConfig.showMacdPane) {
+    const mArr = data?.macdData?.macd;
+    const val = mArr && mArr.length > 0 ? mArr[mArr.length - 1]?.value : null;
+    activeItems.push({
+      key: "showMacdPane",
+      label: "MACD (12,26,9)",
+      color: "#38BDF8",
+      value: val != null ? Number(val).toFixed(2) : "--",
+    });
+  }
+
+  if (indConfig.showVolume) {
+    activeItems.push({
+      key: "showVolume",
+      label: "Volume",
+      color: "#64748B",
+      value: lastBar?.volume ? Number(lastBar.volume).toLocaleString() : "Active",
+    });
+  }
+
+  if (indConfig.showVwap) {
+    const vArr = data?.vwapSeries;
+    const val = vArr && vArr.length > 0 ? vArr[vArr.length - 1]?.value : null;
+    activeItems.push({
+      key: "showVwap",
+      label: "VWAP",
+      color: "#F472B6",
+      value: val != null ? Number(val).toFixed(2) : "--",
+    });
+  }
+
+  if (indConfig.showSma50) {
+    const sArr = data?.sma50;
+    const val = sArr && sArr.length > 0 ? sArr[sArr.length - 1]?.value : null;
+    activeItems.push({
+      key: "showSma50",
+      label: "SMA 50",
+      color: "#34D399",
+      value: val != null ? Number(val).toFixed(2) : "--",
+    });
+  }
+
+  if (indConfig.showSma200) {
+    const sArr = data?.sma200;
+    const val = sArr && sArr.length > 0 ? sArr[sArr.length - 1]?.value : null;
+    activeItems.push({
+      key: "showSma200",
+      label: "SMA 200",
+      color: "#FB923C",
+      value: val != null ? Number(val).toFixed(2) : "--",
+    });
+  }
+
   if (activeItems.length === 0) return null;
 
   return (
     <div
-      className="absolute top-2 left-2 z-20 flex flex-col gap-1 max-w-[280px] pointer-events-auto"
+      className="pointer-events-auto flex flex-wrap items-center gap-1.5"
       data-testid="indicator-legend-overlay"
     >
-      <div className="flex flex-wrap items-center gap-1.5">
         {activeItems.map((item) => (
           <div
             key={item.key}
@@ -196,7 +248,6 @@ export const IndicatorLegendOverlay = ({
             <Trash2 className="h-2.5 w-2.5" /> Clear All
           </button>
         )}
-      </div>
     </div>
   );
 };

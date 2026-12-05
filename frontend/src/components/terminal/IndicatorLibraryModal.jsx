@@ -36,6 +36,11 @@ export const IndicatorLibraryModal = ({
         showFibPivots: false,
         showRsiPane: false,
         showWprPane: false,
+        showMacdPane: false,
+        showVolume: false,
+        showVwap: false,
+        showSma50: false,
+        showSma200: false,
         showIctKillzones: false,
       });
     }
@@ -164,6 +169,44 @@ export const IndicatorLibraryModal = ({
                   />
                 )}
               </div>
+            </div>
+
+            {/* Institutional SMAs, VWAP & Volume */}
+            <div className="grid gap-2.5 sm:grid-cols-4 pt-1">
+              {[
+                { key: "showSma50", label: "SMA 50", dot: "bg-emerald-400" },
+                { key: "showSma200", label: "SMA 200", dot: "bg-orange-400" },
+                { key: "showVwap", label: "VWAP", dot: "bg-pink-400" },
+                { key: "showVolume", label: "Volume", dot: "bg-slate-400" },
+              ].map((it) => (
+                <div key={it.key} className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0A0E16] p-2.5">
+                  <label className="font-mono text-xs text-slate-300 flex items-center gap-2 cursor-pointer flex-1">
+                    <span className={`h-2 w-2 rounded-full ${it.dot}`} /> {it.label}
+                    <input
+                      type="checkbox"
+                      checked={Boolean(config[it.key])}
+                      onChange={() => toggle(it.key)}
+                      className="sr-only"
+                    />
+                  </label>
+                  {config[it.key] ? (
+                    <button
+                      type="button"
+                      onClick={(e) => deleteInd(it.key, e)}
+                      className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20"
+                    >
+                      <Trash2 className="h-3 w-3" /> Del
+                    </button>
+                  ) : (
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      onChange={() => toggle(it.key)}
+                      className="rounded border-white/20 bg-black text-amber-500 focus:ring-0"
+                    />
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -384,11 +427,11 @@ export const IndicatorLibraryModal = ({
                 Sub-Chart Momentum Oscillators
               </span>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid gap-2.5 sm:grid-cols-3">
               <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0A0E16] p-2.5">
                 <label className="cursor-pointer flex-1">
                   <div className="font-mono text-xs text-slate-300">RSI (14-Period Close)</div>
-                  <div className="font-mono text-[10px] text-slate-500">70 Overbought, 30 Oversold pane</div>
+                  <div className="font-mono text-[10px] text-slate-500">Synced 70/30 sub-pane</div>
                   <input
                     type="checkbox"
                     checked={config.showRsiPane}
@@ -418,7 +461,7 @@ export const IndicatorLibraryModal = ({
               <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0A0E16] p-2.5">
                 <label className="cursor-pointer flex-1">
                   <div className="font-mono text-xs text-slate-300">Williams %R (14-Period)</div>
-                  <div className="font-mono text-[10px] text-slate-500">-20 Overbought, -80 Oversold pane</div>
+                  <div className="font-mono text-[10px] text-slate-500">Synced -20/-80 sub-pane</div>
                   <input
                     type="checkbox"
                     checked={config.showWprPane}
@@ -440,6 +483,36 @@ export const IndicatorLibraryModal = ({
                     type="checkbox"
                     checked={false}
                     onChange={() => toggle("showWprPane")}
+                    className="rounded border-white/20 bg-black text-amber-500 focus:ring-0"
+                  />
+                )}
+              </div>
+
+              <div className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0A0E16] p-2.5">
+                <label className="cursor-pointer flex-1">
+                  <div className="font-mono text-xs text-slate-300">MACD (12, 26, 9)</div>
+                  <div className="font-mono text-[10px] text-slate-500">Signal + Histogram pane</div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.showMacdPane)}
+                    onChange={() => toggle("showMacdPane")}
+                    className="sr-only"
+                  />
+                </label>
+                {config.showMacdPane ? (
+                  <button
+                    type="button"
+                    onClick={(e) => deleteInd("showMacdPane", e)}
+                    title="Delete MACD sub-chart pane"
+                    className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono text-rose-400 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-3 w-3" /> Del
+                  </button>
+                ) : (
+                  <input
+                    type="checkbox"
+                    checked={false}
+                    onChange={() => toggle("showMacdPane")}
                     className="rounded border-white/20 bg-black text-amber-500 focus:ring-0"
                   />
                 )}

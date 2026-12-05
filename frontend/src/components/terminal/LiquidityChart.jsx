@@ -4,18 +4,26 @@ import {
   ColorType,
   CrosshairMode,
   LineStyle,
+  PriceScaleMode,
 } from "lightweight-charts";
 import { IndicatorLegendOverlay } from "./IndicatorLegendOverlay";
 import { Settings, Trash2, X, CornerUpLeft, Camera } from "lucide-react";
+import { decimalsFor } from "@/data/registry";
+import { calculateHeikinAshi } from "@/lib/indicators";
 
 const TOOL_NAMES = {
   trend: "Trendline",
   hline: "Horizontal Line",
   vline: "Vertical Line",
   ray: "Ray Line",
+  channel: "Parallel Channel",
   rect: "Zone Box",
   pivbox: "Region Pivots",
   fib: "Fib Retracement",
+  long_pos: "Long Position",
+  short_pos: "Short Position",
+  brush: "Brush",
+  text: "Text Note",
   measure: "Ruler",
 };
 
@@ -51,6 +59,19 @@ function distToRay(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - projX, py - projY);
 }
 
+function formatDuration(secDiff) {
+  const abs = Math.abs(Math.round(secDiff));
+  if (abs < 60) return `${abs}s`;
+  const mins = Math.floor(abs / 60);
+  if (mins < 60) return `${mins}m`;
+  const hrs = Math.floor(mins / 60);
+  const remM = mins % 60;
+  if (hrs < 24) return remM ? `${hrs}h ${remM}m` : `${hrs}h`;
+  const days = Math.floor(hrs / 24);
+  const remH = hrs % 24;
+  return remH ? `${days}d ${remH}h` : `${days}d`;
+}
+
 export const LiquidityChart = ({
   data,
   showBSL = true,
@@ -61,13 +82,26 @@ export const LiquidityChart = ({
   apiRef,
   // Indicators Configuration
   indConfig = {},
+  // TradingView Chart & Scale Controls
+  chartType = "candles",
+  scaleMode = "normal",
+  autoScale = true,
+  syncRef = null,
+  showTimeScale = true,
+  hoverTime = null,
+  onCrosshairMoveGlobal,
   // Drawing Tools
   activeTool = "cross",
   onSelectTool,
   magnetActive = false,
+  lockDrawings = false,
+  hideDrawings = false,
   drawings = [],
   onUpdateDrawings,
   onSelectRegionPivots,
+  // Bar Replay
+  isPickingReplay = false,
+  onReplayPickBar,
   // New Drawing & Indicator Handlers
   onOpenDrawingSettings,
   onDeleteDrawing,
@@ -80,12 +114,17 @@ export const LiquidityChart = ({
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
   const candleRef = useRef(null);
+  const chartTypeRef = useRef(null);
+  const volSeriesRef = useRef(null);
 
   // Indicator series refs
   const indSeriesRef = useRef({});
   const linesRef = useRef([]);
+  const candleCloseMapRef = useRef(new Map());
+  const candleByTimeRef = useRef(new Map());
+  const lastSymbolTfRef = useRef("");
 
-  // Drawing state
+  // Drawing & drag state
   const [currentDrawing, setCurrentDrawing] = useState(null);
   const [selectedDrawingId, setSelectedDrawingId] = useState(null);
   const [quickMenu, setQuickMenu] = useState(null);
@@ -94,6 +133,7 @@ export const LiquidityChart = ({
   const [hoveredDrawing, setHoveredDrawing] = useState(null);
   const isDrawingRef = useRef(false);
   const anchorRef = useRef(null);
+  const dragEditRef = useRef(null); // { id, mode: 'p1'|'p2'|'move', startL, startP, orig }
   const lastTapRef = useRef(null);
 
   // Keep refs for latest drawings, current drawing, and redraw callback
@@ -103,9 +143,27 @@ export const LiquidityChart = ({
   currentDrawingRef.current = currentDrawing;
   const redrawRef = useRef(null);
 
+  const priceDec = decimalsFor(data?.symbol || "NIFTY 50");
+
   // Refs for callbacks & props
-  const stateRef = useRef({ data, showBSL, showSSL, selectedZone, indConfig });
-  stateRef.current = { data, showBSL, showSSL, selectedZone, indConfig };
+  const stateRef = useRef({
+    data,
+    showBSL,
+    showSSL,
+    selectedZone,
+    indConfig,
+    hideDrawings,
+    priceDec,
+  });
+  stateRef.current = {
+    data,
+    showBSL,
+    showSSL,
+    selectedZone,
+    indConfig,
+    hideDrawings,
+    priceDec,
+  };
   const selectRef = useRef(onSelectZone);
   selectRef.current = onSelectZone;
 
@@ -129,18 +187,28 @@ export const LiquidityChart = ({
     ctx.clearRect(0, 0, width, height);
 
     const timeScale = chart.timeScale();
-    const { data: d, showBSL: sb, showSSL: ss, selectedZone: selZ, indConfig: ic } = stateRef.current;
+    const {
+      data: d,
+      showBSL: sb,
+      showSSL: ss,
+      selectedZone: selZ,
+      indConfig: ic,
+      hideDrawings: hd,
+      priceDec: dec,
+    } = stateRef.current;
+
+    const fmt = (v) => (v != null && !isNaN(v) ? Number(v).toFixed(dec) : "0");
 
     // -------------------------------------------------------------
     // 0. Watermark (e.g. NIFTY 50 · 15m)
     // -------------------------------------------------------------
     if (d?.symbol) {
       ctx.save();
-      ctx.font = "bold 34px 'IBM Plex Mono', 'JetBrains Mono', monospace";
-      ctx.fillStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.font = "bold 32px 'IBM Plex Mono', 'JetBrains Mono', monospace";
+      ctx.fillStyle = "rgba(148, 163, 184, 0.065)";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`${d.symbol} · ${d.timeframe || "15m"}`, width * 0.48, height * 0.46);
+      ctx.fillText(`${d.symbol} · ${d.timeframe || "15m"}`, width * 0.46, height * 0.48);
       ctx.restore();
     }
 
@@ -157,10 +225,8 @@ export const LiquidityChart = ({
         let yBottom = cs.priceToCoordinate(z.low);
         let yMid = cs.priceToCoordinate(z.price);
 
-        // If all 3 are null, this zone is completely off-screen
         if (yTop === null && yBottom === null && yMid === null) return;
 
-        // If one is missing, interpolate from the others
         if (yMid === null && yTop !== null && yBottom !== null) yMid = (yTop + yBottom) / 2;
         if (yTop === null && yMid !== null && yBottom !== null) yTop = yMid - Math.abs(yBottom - yMid);
         if (yBottom === null && yMid !== null && yTop !== null) yBottom = yMid + Math.abs(yMid - yTop);
@@ -171,13 +237,10 @@ export const LiquidityChart = ({
         const topY = Math.min(yTop, yBottom);
         const boxH = Math.max(Math.abs(yBottom - yTop), 8);
 
-        // Find start coordinate from firstIdx if available
         let xStart = 0;
         if (z.firstIdx != null) {
           const coord = timeScale.logicalToCoordinate(z.firstIdx);
-          if (coord !== null) {
-            xStart = Math.max(0, coord);
-          }
+          if (coord !== null) xStart = Math.max(0, coord);
         }
         let boxW = width - xStart;
         if (boxW < 80) {
@@ -190,15 +253,12 @@ export const LiquidityChart = ({
         const baseAlpha = isSel ? 0.32 : z.status === "Swept" ? 0.08 : 0.16;
 
         ctx.save();
-
-        // Zone Box Fill
         const gradient = ctx.createLinearGradient(xStart, topY, xStart + boxW, topY);
         gradient.addColorStop(0, `rgba(${rgb}, ${baseAlpha * 1.3})`);
         gradient.addColorStop(1, `rgba(${rgb}, ${baseAlpha * 0.7})`);
         ctx.fillStyle = gradient;
         ctx.fillRect(xStart, topY, boxW, boxH);
 
-        // Borders
         ctx.strokeStyle = isSel
           ? `rgba(${rgb}, 0.95)`
           : z.status === "Swept"
@@ -206,10 +266,8 @@ export const LiquidityChart = ({
           : `rgba(${rgb}, 0.65)`;
         ctx.lineWidth = isSel ? 1.5 : 1;
         if (z.status === "Swept") ctx.setLineDash([4, 4]);
-
         ctx.strokeRect(xStart, topY, boxW, boxH);
 
-        // Midline (Price Level)
         if (yMid !== null) {
           ctx.beginPath();
           ctx.strokeStyle = isSel ? `rgba(${rgb}, 1.0)` : `rgba(${rgb}, 0.5)`;
@@ -219,8 +277,7 @@ export const LiquidityChart = ({
           ctx.stroke();
         }
 
-        // Zone Label Badge
-        const tagText = `${z.side} ${z.price.toFixed(1)} · ${z.status || "Untouched"}`;
+        const tagText = `${z.side} ${fmt(z.price)} · ${z.status || "Untouched"}`;
         ctx.font = "bold 9px 'IBM Plex Mono', monospace";
         const textWidth = ctx.measureText(tagText).width;
         const tagX = Math.min(width - textWidth - 20, Math.max(xStart + 10, 20));
@@ -235,7 +292,6 @@ export const LiquidityChart = ({
 
         ctx.fillStyle = isBSL ? "#FBBF24" : "#38BDF8";
         ctx.fillText(tagText, tagX, tagY);
-
         ctx.restore();
       });
     }
@@ -243,259 +299,411 @@ export const LiquidityChart = ({
     // -------------------------------------------------------------
     // 2. Interactive Drawings Layer
     // -------------------------------------------------------------
-    const allDrawings = [...(drawingsRef.current || drawings || [])];
-    const activeCurrent = currentDrawingRef.current || currentDrawing;
-    if (activeCurrent) allDrawings.push(activeCurrent);
+    if (!hd) {
+      const allDrawings = [...(drawingsRef.current || drawings || [])];
+      const activeCurrent = currentDrawingRef.current || currentDrawing;
+      if (activeCurrent) allDrawings.push(activeCurrent);
 
-    const logicalRange = timeScale.getVisibleLogicalRange();
-    const getXCoord = (logical) => {
-      if (logical == null) return null;
-      const direct = timeScale.logicalToCoordinate(logical);
-      if (direct !== null) return direct;
-      if (logicalRange && logicalRange.to !== logicalRange.from) {
-        const barW = width / (logicalRange.to - logicalRange.from);
-        return (logical - logicalRange.from) * barW;
-      }
-      return null;
-    };
-
-    allDrawings.forEach((d) => {
-      const x1 = getXCoord(d.l1);
-      const y1 = d.p1 != null ? cs.priceToCoordinate(d.p1) : null;
-      const x2 = d.l2 != null ? getXCoord(d.l2) : x1;
-      const y2 = d.p2 != null ? cs.priceToCoordinate(d.p2) : y1;
-
-      // Validate required coordinates per tool type:
-      if (d.type === "hline") {
-        if (y1 === null) return;
-      } else if (d.type === "vline") {
-        if (x1 === null) return;
-      } else {
-        if (x1 === null || y1 === null || x2 === null || y2 === null) return;
-      }
-
-      const isSelected = selectedDrawingId === d.id;
-      const dColor = d.color || "#F59E0B";
-      const dWidth = d.lineWidth || 2;
-
-      ctx.save();
-
-      // Configure Line Style
-      if (d.lineStyle === "dashed") {
-        ctx.setLineDash([6, 4]);
-      } else if (d.lineStyle === "dotted") {
-        ctx.setLineDash([2, 3]);
-      } else if (d.type !== "hline" && d.type !== "vline" && d.type !== "pivbox") {
-        ctx.setLineDash([]);
-      }
-
-      // Trendline
-      if (d.type === "trend") {
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.stroke();
-
-        // Draw small anchor handles at endpoints
-        ctx.fillStyle = dColor;
-        ctx.beginPath();
-        ctx.arc(x1, y1, 2.5, 0, Math.PI * 2);
-        ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        const dP = (d.p2 - d.p1).toFixed(1);
-        const dPct = (((d.p2 - d.p1) / (d.p1 || 1)) * 100).toFixed(2);
-        ctx.fillStyle = dColor;
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        const txt = d.label ? `${d.label} | ${dP >= 0 ? "+" : ""}${dP} (${dPct}%)` : `${dP >= 0 ? "+" : ""}${dP} (${dPct}%)`;
-        ctx.fillText(txt, (x1 + x2) / 2, (y1 + y2) / 2 - 8);
-      }
-
-      // Horizontal Line
-      else if (d.type === "hline") {
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        if (!d.lineStyle || d.lineStyle === "dashed") ctx.setLineDash([5, 3]);
-        ctx.beginPath();
-        ctx.moveTo(0, y1);
-        ctx.lineTo(width, y1);
-        ctx.stroke();
-
-        ctx.fillStyle = dColor;
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        const txt = d.label ? `${d.label}: ${d.p1.toFixed(2)}` : `H-Line: ${d.p1.toFixed(2)}`;
-        ctx.fillText(txt, 12, y1 - 4);
-      }
-
-      // Vertical Line
-      else if (d.type === "vline") {
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        if (!d.lineStyle || d.lineStyle === "dashed") ctx.setLineDash([5, 3]);
-        ctx.beginPath();
-        ctx.moveTo(x1, 0);
-        ctx.lineTo(x1, height);
-        ctx.stroke();
-
-        ctx.fillStyle = dColor;
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        ctx.fillText(d.label || `Marker`, x1 + 5, 24);
-      }
-
-      // Ray Line
-      else if (d.type === "ray") {
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const dist = Math.hypot(dx, dy);
-
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        if (dist > 1) {
-          const extendLength = Math.max(width, height) * 3;
-          const endX = x1 + (dx / dist) * extendLength;
-          const endY = y1 + (dy / dist) * extendLength;
-          ctx.lineTo(endX, endY);
-        } else {
-          ctx.lineTo(x2, y2);
+      const logicalRange = timeScale.getVisibleLogicalRange();
+      const getXCoord = (logical) => {
+        if (logical == null) return null;
+        const direct = timeScale.logicalToCoordinate(logical);
+        if (direct !== null) return direct;
+        if (logicalRange && logicalRange.to !== logicalRange.from) {
+          const barW = width / (logicalRange.to - logicalRange.from);
+          return (logical - logicalRange.from) * barW;
         }
-        ctx.stroke();
+        return null;
+      };
 
-        // Direction anchor marker at point 2
-        if (dist > 8) {
+      allDrawings.forEach((drw) => {
+        // Brush freehand polyline
+        if (drw.type === "brush") {
+          if (!drw.pts || drw.pts.length < 2) return;
+          ctx.save();
+          ctx.strokeStyle = drw.color || "#38BDF8";
+          ctx.lineWidth = drw.lineWidth || 2;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          let started = false;
+          drw.pts.forEach((pt) => {
+            const px = getXCoord(pt.l);
+            const py = cs.priceToCoordinate(pt.p);
+            if (px != null && py != null) {
+              if (!started) {
+                ctx.moveTo(px, py);
+                started = true;
+              } else {
+                ctx.lineTo(px, py);
+              }
+            }
+          });
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
+        const x1 = getXCoord(drw.l1);
+        const y1 = drw.p1 != null ? cs.priceToCoordinate(drw.p1) : null;
+        const x2 = drw.l2 != null ? getXCoord(drw.l2) : x1;
+        const y2 = drw.p2 != null ? cs.priceToCoordinate(drw.p2) : y1;
+
+        if (drw.type === "hline") {
+          if (y1 === null) return;
+        } else if (drw.type === "vline") {
+          if (x1 === null) return;
+        } else if (drw.type === "text") {
+          if (x1 === null || y1 === null) return;
+        } else {
+          if (x1 === null || y1 === null || x2 === null || y2 === null) return;
+        }
+
+        const isSelected = selectedDrawingId === drw.id;
+        const dColor = drw.color || "#F59E0B";
+        const dWidth = drw.lineWidth || 2;
+
+        ctx.save();
+        if (drw.lineStyle === "dashed") ctx.setLineDash([6, 4]);
+        else if (drw.lineStyle === "dotted") ctx.setLineDash([2, 3]);
+        else if (drw.type !== "hline" && drw.type !== "vline" && drw.type !== "pivbox") {
+          ctx.setLineDash([]);
+        }
+
+        // Trendline
+        if (drw.type === "trend") {
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
           ctx.fillStyle = dColor;
           ctx.beginPath();
+          ctx.arc(x1, y1, 2.5, 0, Math.PI * 2);
           ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
           ctx.fill();
-        }
 
-        if (d.label) {
+          const dP = fmt(drw.p2 - drw.p1);
+          const dPct = (((drw.p2 - drw.p1) / (drw.p1 || 1)) * 100).toFixed(2);
           ctx.fillStyle = dColor;
           ctx.font = "10px 'IBM Plex Mono', monospace";
-          ctx.fillText(d.label, x1 + 8, y1 - 6);
+          const sign = drw.p2 - drw.p1 >= 0 ? "+" : "";
+          const txt = drw.label ? `${drw.label} | ${sign}${dP} (${dPct}%)` : `${sign}${dP} (${dPct}%)`;
+          ctx.fillText(txt, (x1 + x2) / 2, (y1 + y2) / 2 - 8);
         }
-      }
 
-      // Zone Box / Rectangle
-      else if (d.type === "rect" && x2 !== null && y2 !== null) {
-        const left = Math.min(x1, x2);
-        const top = Math.min(y1, y2);
-        const w = Math.abs(x2 - x1);
-        const h = Math.abs(y2 - y1);
-        const fillAlpha = d.opacity != null ? d.opacity : 0.14;
+        // Parallel Channel
+        else if (drw.type === "channel") {
+          const offsetY = Math.max(24, Math.abs(y2 - y1) * 0.45 + 28);
+          const dir = y2 <= y1 ? 1 : -1;
+          const cy1 = y1 + dir * offsetY;
+          const cy2 = y2 + dir * offsetY;
 
-        ctx.fillStyle = hexToRgba(dColor, fillAlpha);
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        ctx.fillRect(left, top, w, h);
-        ctx.strokeRect(left, top, w, h);
-
-        ctx.fillStyle = dColor;
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        const txt = d.label ? `${d.label} (${Math.abs(d.p2 - d.p1).toFixed(1)} pts)` : `Zone: ${Math.abs(d.p2 - d.p1).toFixed(1)} pts`;
-        ctx.fillText(txt, left + 6, top + 14);
-      }
-
-      // Region Pivots Box
-      else if (d.type === "pivbox" && x2 !== null && y2 !== null) {
-        const left = Math.min(x1, x2);
-        const top = Math.min(y1, y2);
-        const w = Math.abs(x2 - x1);
-        const h = Math.abs(y2 - y1);
-        const fillAlpha = d.opacity != null ? d.opacity : 0.15;
-
-        ctx.fillStyle = hexToRgba(dColor, fillAlpha);
-        ctx.strokeStyle = dColor;
-        ctx.lineWidth = dWidth;
-        if (!d.lineStyle || d.lineStyle === "dashed") ctx.setLineDash([5, 3]);
-        ctx.fillRect(left, top, w, h);
-        ctx.strokeRect(left, top, w, h);
-
-        ctx.fillStyle = dColor;
-        ctx.font = "10px 'IBM Plex Mono', monospace";
-        const txt = d.label ? `${d.label} | ${(Math.max(d.p1, d.p2) - Math.min(d.p1, d.p2)).toFixed(1)} pts` : `⊞ Region Pivots: ${(Math.max(d.p1, d.p2) - Math.min(d.p1, d.p2)).toFixed(1)} pts`;
-        ctx.fillText(txt, left + 6, top - 6);
-      }
-
-      // Fibonacci Retracement
-      else if (d.type === "fib" && x2 !== null && y2 !== null) {
-        const lowP = Math.min(d.p1, d.p2);
-        const highP = Math.max(d.p1, d.p2);
-        const rangeP = highP - lowP;
-        const leftX = Math.min(x1, x2);
-        const rightX = Math.max(x1, x2, width);
-
-        const ratios = [
-          { r: 0.0, col: "#94A3B8" },
-          { r: 0.236, col: "#67E8F9" },
-          { r: 0.382, col: "#38BDF8" },
-          { r: 0.5, col: "#EAB308" },
-          { r: 0.618, col: "#F59E0B" },
-          { r: 0.786, col: "#FB7185" },
-          { r: 1.0, col: "#F43F5E" },
-        ];
-
-        ratios.forEach(({ r, col }) => {
-          const levelPrice = d.p1 < d.p2 ? lowP + r * rangeP : highP - r * rangeP;
-          const yLvl = cs.priceToCoordinate(levelPrice);
-          if (yLvl !== null) {
-            ctx.strokeStyle = d.color || col;
-            ctx.lineWidth = r === 0.5 || r === 0.618 ? Math.max(dWidth, 1.5) : Math.max(dWidth - 0.5, 1);
-            ctx.setLineDash(r === 0 || r === 1 ? [] : [4, 4]);
-            ctx.beginPath();
-            ctx.moveTo(leftX, yLvl);
-            ctx.lineTo(rightX, yLvl);
-            ctx.stroke();
-
-            ctx.fillStyle = d.color || col;
-            ctx.font = "10px 'IBM Plex Mono', monospace";
-            ctx.fillText(`${(r * 100).toFixed(1)}% (${levelPrice.toFixed(1)})`, leftX + 6, yLvl - 3);
-          }
-        });
-      }
-
-      // Measurement Ruler
-      else if (d.type === "measure" && x2 !== null && y2 !== null) {
-        const left = Math.min(x1, x2);
-        const top = Math.min(y1, y2);
-        const w = Math.abs(x2 - x1);
-        const h = Math.abs(y2 - y1);
-        const dP = d.p2 - d.p1;
-        const dPct = ((dP / d.p1) * 100).toFixed(2);
-
-        ctx.fillStyle = dP >= 0 ? "rgba(16, 185, 129, 0.15)" : "rgba(244, 63, 94, 0.15)";
-        ctx.strokeStyle = dP >= 0 ? "#10B981" : "#F43F5E";
-        ctx.lineWidth = dWidth;
-        ctx.fillRect(left, top, w, h);
-        ctx.strokeRect(left, top, w, h);
-
-        ctx.fillStyle = "#FFFFFF";
-        ctx.font = "11px 'IBM Plex Mono', monospace";
-        ctx.fillText(`Δ ${dP > 0 ? "+" : ""}${dP.toFixed(1)} pts (${dPct}%)`, left + 6, (y1 + y2) / 2);
-      }
-
-      // Selection Handles
-      if (isSelected) {
-        ctx.fillStyle = "#FFFFFF";
-        ctx.strokeStyle = "#000000";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        if (x2 !== null && y2 !== null) {
+          ctx.fillStyle = hexToRgba(dColor, 0.12);
           ctx.beginPath();
-          ctx.arc(x2, y2, 4.5, 0, Math.PI * 2);
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x2, cy2);
+          ctx.lineTo(x1, cy1);
+          ctx.closePath();
           ctx.fill();
+
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.moveTo(x1, cy1);
+          ctx.lineTo(x2, cy2);
+          ctx.stroke();
+
+          // Median dashed line
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x1, (y1 + cy1) / 2);
+          ctx.lineTo(x2, (y2 + cy2) / 2);
           ctx.stroke();
         }
-      }
 
-      ctx.restore();
-    });
+        // Horizontal Line
+        else if (drw.type === "hline") {
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          if (!drw.lineStyle || drw.lineStyle === "dashed") ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(0, y1);
+          ctx.lineTo(width, y1);
+          ctx.stroke();
+
+          ctx.fillStyle = dColor;
+          ctx.font = "10px 'IBM Plex Mono', monospace";
+          const txt = drw.label ? `${drw.label}: ${fmt(drw.p1)}` : `H-Line: ${fmt(drw.p1)}`;
+          ctx.fillText(txt, 12, y1 - 4);
+        }
+
+        // Vertical Line
+        else if (drw.type === "vline") {
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          if (!drw.lineStyle || drw.lineStyle === "dashed") ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, 0);
+          ctx.lineTo(x1, height);
+          ctx.stroke();
+
+          ctx.fillStyle = dColor;
+          ctx.font = "10px 'IBM Plex Mono', monospace";
+          ctx.fillText(drw.label || `Marker`, x1 + 5, 24);
+        }
+
+        // Ray Line
+        else if (drw.type === "ray") {
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const dist = Math.hypot(dx, dy);
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          if (dist > 1) {
+            const extendLength = Math.max(width, height) * 3;
+            ctx.lineTo(x1 + (dx / dist) * extendLength, y1 + (dy / dist) * extendLength);
+          } else {
+            ctx.lineTo(x2, y2);
+          }
+          ctx.stroke();
+
+          if (dist > 8) {
+            ctx.fillStyle = dColor;
+            ctx.beginPath();
+            ctx.arc(x2, y2, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (drw.label) {
+            ctx.fillStyle = dColor;
+            ctx.font = "10px 'IBM Plex Mono', monospace";
+            ctx.fillText(drw.label, x1 + 8, y1 - 6);
+          }
+        }
+
+        // Long & Short Position Risk/Reward Tool
+        else if (drw.type === "long_pos" || drw.type === "short_pos") {
+          const isLong = drw.type === "long_pos";
+          const entryP = drw.p1;
+          const targetP = drw.p2;
+          const boxLeft = Math.min(x1, x2);
+          const boxRight = Math.max(x1, x2, boxLeft + 70);
+          const boxW = boxRight - boxLeft;
+
+          const reward = Math.abs(targetP - entryP);
+          // Default symmetric 1:2 risk if dragging target, or explicit stop
+          const risk = Math.max(reward * 0.5, Math.abs(entryP) * 0.002);
+          const stopP = isLong ? entryP - risk : entryP + risk;
+
+          const yEntry = y1;
+          const yTarget = y2;
+          const yStop = cs.priceToCoordinate(stopP) ?? (isLong ? y1 + Math.abs(y2 - y1) * 0.5 : y1 - Math.abs(y2 - y1) * 0.5);
+
+          // Profit Zone (Emerald)
+          const tpTop = Math.min(yEntry, yTarget);
+          const tpH = Math.max(4, Math.abs(yTarget - yEntry));
+          ctx.fillStyle = "rgba(16, 185, 129, 0.20)";
+          ctx.fillRect(boxLeft, tpTop, boxW, tpH);
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(boxLeft, tpTop, boxW, tpH);
+
+          // Loss Zone (Rose)
+          const slTop = Math.min(yEntry, yStop);
+          const slH = Math.max(4, Math.abs(yStop - yEntry));
+          ctx.fillStyle = "rgba(244, 63, 94, 0.20)";
+          ctx.fillRect(boxLeft, slTop, boxW, slH);
+          ctx.strokeStyle = "rgba(244, 63, 94, 0.85)";
+          ctx.strokeRect(boxLeft, slTop, boxW, slH);
+
+          // Entry Line
+          ctx.strokeStyle = "#E2E8F0";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(boxLeft, yEntry);
+          ctx.lineTo(boxRight, yEntry);
+          ctx.stroke();
+
+          // Labels
+          const rr = risk > 0 ? (reward / risk).toFixed(2) : "2.00";
+          const tpPct = ((reward / (entryP || 1)) * 100).toFixed(2);
+          const slPct = ((risk / (entryP || 1)) * 100).toFixed(2);
+          ctx.font = "bold 9.5px 'IBM Plex Mono', monospace";
+          ctx.fillStyle = "#34D399";
+          ctx.fillText(`TP ${fmt(targetP)} (+${tpPct}%) · R:R 1:${rr}`, boxLeft + 6, tpTop + 12);
+          ctx.fillStyle = "#FB7185";
+          ctx.fillText(`SL ${fmt(stopP)} (-${slPct}%)`, boxLeft + 6, slTop + slH - 4);
+        }
+
+        // Text Note
+        else if (drw.type === "text") {
+          const label = drw.label || "Note";
+          ctx.font = "bold 11px 'IBM Plex Mono', monospace";
+          const tw = ctx.measureText(label).width;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = 1;
+          ctx.fillRect(x1 - 4, y1 - 14, tw + 12, 20);
+          ctx.strokeRect(x1 - 4, y1 - 14, tw + 12, 20);
+          ctx.fillStyle = dColor;
+          ctx.fillText(label, x1 + 2, y1);
+        }
+
+        // Zone Box / Rectangle
+        else if (drw.type === "rect" && x2 !== null && y2 !== null) {
+          const left = Math.min(x1, x2);
+          const top = Math.min(y1, y2);
+          const w = Math.abs(x2 - x1);
+          const h = Math.abs(y2 - y1);
+          const fillAlpha = drw.opacity != null ? drw.opacity : 0.14;
+
+          ctx.fillStyle = hexToRgba(dColor, fillAlpha);
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          ctx.fillRect(left, top, w, h);
+          ctx.strokeRect(left, top, w, h);
+
+          ctx.fillStyle = dColor;
+          ctx.font = "10px 'IBM Plex Mono', monospace";
+          const pts = fmt(Math.abs(drw.p2 - drw.p1));
+          const txt = drw.label ? `${drw.label} (${pts})` : `Zone: ${pts}`;
+          ctx.fillText(txt, left + 6, top + 14);
+        }
+
+        // Region Pivots Box
+        else if (drw.type === "pivbox" && x2 !== null && y2 !== null) {
+          const left = Math.min(x1, x2);
+          const top = Math.min(y1, y2);
+          const w = Math.abs(x2 - x1);
+          const h = Math.abs(y2 - y1);
+          const fillAlpha = drw.opacity != null ? drw.opacity : 0.15;
+
+          ctx.fillStyle = hexToRgba(dColor, fillAlpha);
+          ctx.strokeStyle = dColor;
+          ctx.lineWidth = dWidth;
+          if (!drw.lineStyle || drw.lineStyle === "dashed") ctx.setLineDash([5, 3]);
+          ctx.fillRect(left, top, w, h);
+          ctx.strokeRect(left, top, w, h);
+
+          ctx.fillStyle = dColor;
+          ctx.font = "10px 'IBM Plex Mono', monospace";
+          const spanP = fmt(Math.max(drw.p1, drw.p2) - Math.min(drw.p1, drw.p2));
+          const txt = drw.label ? `${drw.label} | ${spanP}` : `⊞ Region Pivots: ${spanP}`;
+          ctx.fillText(txt, left + 6, top - 6);
+        }
+
+        // Fibonacci Retracement
+        else if (drw.type === "fib" && x2 !== null && y2 !== null) {
+          const lowP = Math.min(drw.p1, drw.p2);
+          const highP = Math.max(drw.p1, drw.p2);
+          const rangeP = highP - lowP;
+          const leftX = Math.min(x1, x2);
+          const rightX = Math.max(x1, x2, width);
+
+          const ratios = [
+            { r: 0.0, col: "#94A3B8" },
+            { r: 0.236, col: "#67E8F9" },
+            { r: 0.382, col: "#38BDF8" },
+            { r: 0.5, col: "#EAB308" },
+            { r: 0.618, col: "#F59E0B" },
+            { r: 0.786, col: "#FB7185" },
+            { r: 1.0, col: "#F43F5E" },
+          ];
+
+          ratios.forEach(({ r, col }) => {
+            const levelPrice = drw.p1 < drw.p2 ? lowP + r * rangeP : highP - r * rangeP;
+            const yLvl = cs.priceToCoordinate(levelPrice);
+            if (yLvl !== null) {
+              ctx.strokeStyle = drw.color || col;
+              ctx.lineWidth = r === 0.5 || r === 0.618 ? Math.max(dWidth, 1.5) : Math.max(dWidth - 0.5, 1);
+              ctx.setLineDash(r === 0 || r === 1 ? [] : [4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(leftX, yLvl);
+              ctx.lineTo(rightX, yLvl);
+              ctx.stroke();
+
+              ctx.fillStyle = drw.color || col;
+              ctx.font = "10px 'IBM Plex Mono', monospace";
+              ctx.fillText(`${(r * 100).toFixed(1)}% (${fmt(levelPrice)})`, leftX + 6, yLvl - 3);
+            }
+          });
+        }
+
+        // Measurement Ruler (Price + % + Bars + Duration)
+        else if (drw.type === "measure" && x2 !== null && y2 !== null) {
+          const left = Math.min(x1, x2);
+          const top = Math.min(y1, y2);
+          const w = Math.abs(x2 - x1);
+          const h = Math.abs(y2 - y1);
+          const dP = drw.p2 - drw.p1;
+          const dPct = ((dP / (drw.p1 || 1)) * 100).toFixed(2);
+          const barsCount = Math.abs(Math.round(drw.l2 - drw.l1));
+
+          let durText = "";
+          if (d?.candles && d.candles.length > 0) {
+            const i1 = Math.max(0, Math.min(d.candles.length - 1, Math.round(drw.l1)));
+            const i2 = Math.max(0, Math.min(d.candles.length - 1, Math.round(drw.l2)));
+            const t1 = d.candles[i1]?.time;
+            const t2 = d.candles[i2]?.time;
+            if (typeof t1 === "number" && typeof t2 === "number") {
+              durText = ` · ${formatDuration(t2 - t1)}`;
+            }
+          }
+
+          ctx.fillStyle = dP >= 0 ? "rgba(16, 185, 129, 0.16)" : "rgba(244, 63, 94, 0.16)";
+          ctx.strokeStyle = dP >= 0 ? "#10B981" : "#F43F5E";
+          ctx.lineWidth = dWidth;
+          ctx.fillRect(left, top, w, h);
+          ctx.strokeRect(left, top, w, h);
+
+          // Center arrows
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          const labelText = `${dP > 0 ? "+" : ""}${fmt(dP)} (${dPct}%) | ${barsCount} bars${durText}`;
+          ctx.font = "bold 10.5px 'IBM Plex Mono', monospace";
+          const tw = ctx.measureText(labelText).width;
+          const badgeX = Math.max(6, Math.min(width - tw - 16, left + w / 2 - tw / 2));
+          const badgeY = Math.max(18, top + h / 2);
+
+          ctx.fillStyle = dP >= 0 ? "rgba(6, 78, 59, 0.92)" : "rgba(136, 19, 55, 0.92)";
+          ctx.fillRect(badgeX - 6, badgeY - 12, tw + 12, 18);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText(labelText, badgeX, badgeY);
+        }
+
+        // Selection Handles
+        if (isSelected) {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.strokeStyle = "#000000";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(x1, y1, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (x2 !== null && y2 !== null && drw.type !== "hline" && drw.type !== "vline" && drw.type !== "text") {
+            ctx.beginPath();
+            ctx.arc(x2, y2, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        ctx.restore();
+      });
+    }
 
     // -------------------------------------------------------------
     // 3. ICT Killzones & Session Structure (Shaded Boxes, Projections, Sweeps)
@@ -506,7 +714,6 @@ export const LiquidityChart = ({
       const minVisIdx = visibleRange ? Math.max(0, Math.floor(visibleRange.from) - 25) : 0;
       const maxVisIdx = visibleRange ? Math.min(d.candles.length - 1, Math.ceil(visibleRange.to) + 25) : d.candles.length - 1;
 
-      // Group candles by day
       const daysMap = new Map();
       for (let idx = 0; idx < d.candles.length; idx++) {
         const c = d.candles[idx];
@@ -544,40 +751,37 @@ export const LiquidityChart = ({
         }
 
         const totalMins = hours * 60 + mins;
-        if (!daysMap.has(dateStr)) {
-          daysMap.set(dateStr, []);
-        }
+        if (!daysMap.has(dateStr)) daysMap.set(dateStr, []);
         daysMap.get(dateStr).push({ candle: c, idx, hours, mins, totalMins });
       }
 
-      // Session Definitions
       const sessionsConfig = isNifty
         ? [
             {
               id: "nse_open",
               title: "NSE Open KZ (09:15–10:30)",
-              startMins: 555, // 09:15
-              endMins: 630,   // 10:30
+              startMins: 555,
+              endMins: 630,
               color: "#06B6D4",
-              fillColor: "rgba(6, 182, 212, 0.15)",
+              fillColor: "rgba(6, 182, 212, 0.14)",
               borderColor: "#06B6D4",
             },
             {
               id: "midday",
               title: "Midday Range (11:30–13:00)",
-              startMins: 690, // 11:30
-              endMins: 780,   // 13:00
+              startMins: 690,
+              endMins: 780,
               color: "#F59E0B",
-              fillColor: "rgba(245, 158, 11, 0.14)",
+              fillColor: "rgba(245, 158, 11, 0.12)",
               borderColor: "#F59E0B",
             },
             {
               id: "london_overlap",
               title: "London Overlap (13:00–15:30)",
-              startMins: 780, // 13:00
-              endMins: 930,   // 15:30
+              startMins: 780,
+              endMins: 930,
               color: "#A855F7",
-              fillColor: "rgba(168, 85, 247, 0.15)",
+              fillColor: "rgba(168, 85, 247, 0.14)",
               borderColor: "#A855F7",
             },
           ]
@@ -588,7 +792,7 @@ export const LiquidityChart = ({
               startMins: 0,
               endMins: 480,
               color: "#3B82F6",
-              fillColor: "rgba(59, 130, 246, 0.14)",
+              fillColor: "rgba(59, 130, 246, 0.12)",
               borderColor: "#3B82F6",
             },
             {
@@ -597,7 +801,7 @@ export const LiquidityChart = ({
               startMins: 420,
               endMins: 600,
               color: "#A855F7",
-              fillColor: "rgba(168, 85, 247, 0.14)",
+              fillColor: "rgba(168, 85, 247, 0.12)",
               borderColor: "#A855F7",
             },
             {
@@ -606,7 +810,7 @@ export const LiquidityChart = ({
               startMins: 810,
               endMins: 900,
               color: "#06B6D4",
-              fillColor: "rgba(6, 182, 212, 0.14)",
+              fillColor: "rgba(6, 182, 212, 0.12)",
               borderColor: "#06B6D4",
             },
             {
@@ -615,7 +819,7 @@ export const LiquidityChart = ({
               startMins: 1050,
               endMins: 1200,
               color: "#EC4899",
-              fillColor: "rgba(236, 72, 153, 0.14)",
+              fillColor: "rgba(236, 72, 153, 0.12)",
               borderColor: "#EC4899",
             },
           ];
@@ -631,17 +835,15 @@ export const LiquidityChart = ({
         const dayFirstIdx = dayCandles[0].idx;
         const dayLastIdx = dayCandles[dayCandles.length - 1].idx;
 
-        // Skip day if completely out of visible logical range
         if (dayLastIdx < minVisIdx || dayFirstIdx > maxVisIdx) {
           prevDayCandles = dayCandles;
           continue;
         }
 
-        // Draw Vertical Day Separator Line between sessions
         const coordDayStart = timeScale.logicalToCoordinate(dayFirstIdx);
         if (coordDayStart !== null && coordDayStart > 0 && coordDayStart < width && dIdx > 0) {
           ctx.save();
-          ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
           ctx.lineWidth = 1;
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
@@ -651,7 +853,6 @@ export const LiquidityChart = ({
           ctx.restore();
         }
 
-        // Previous Day High / Low / Midpoint
         let prevPdh = null;
         let prevPdl = null;
         let prevPdm = null;
@@ -669,7 +870,6 @@ export const LiquidityChart = ({
 
           const firstIdx = sessItems[0].idx;
           const lastIdx = sessItems[sessItems.length - 1].idx;
-
           const sessHigh = Math.max(...sessItems.map((x) => x.candle.high));
           const sessLow = Math.min(...sessItems.map((x) => x.candle.low));
 
@@ -679,17 +879,13 @@ export const LiquidityChart = ({
 
           const nextCoord = timeScale.logicalToCoordinate(firstIdx + 1);
           const barW = Math.max(8, nextCoord !== null ? Math.abs(nextCoord - cX1) : 14);
+          const x1 = cX1 !== null ? cX1 - barW * 0.45 : cX2 - (lastIdx - firstIdx + 0.5) * barW;
+          const x2 = cX2 !== null ? cX2 + barW * 0.45 : cX1 + (lastIdx - firstIdx + 0.5) * barW;
 
-          const x1 = cX1 !== null ? cX1 - barW * 0.45 : (cX2 - (lastIdx - firstIdx + 0.5) * barW);
-          const x2 = cX2 !== null ? cX2 + barW * 0.45 : (cX1 + (lastIdx - firstIdx + 0.5) * barW);
-
-          // If the box is completely off-screen horizontally, don't draw it
           if (x2 < -20 || x1 > width + 20) return;
 
-          // Price coordinates (clamp if outside viewport)
           let yTop = cs.priceToCoordinate(sessHigh);
           let yBottom = cs.priceToCoordinate(sessLow);
-
           if (yTop === null && yBottom === null) return;
           if (yTop === null && yBottom !== null) yTop = -15;
           if (yBottom === null && yTop !== null) yBottom = height + 15;
@@ -699,22 +895,17 @@ export const LiquidityChart = ({
           const boxW = Math.max(boxRight - boxLeft, 8);
           const top = Math.min(yTop, yBottom);
           const boxH = Math.max(Math.abs(yBottom - yTop), 6);
-
           if (boxW < 6) return;
 
           ctx.save();
-
-          // 1. Fill Shaded Session Box
           ctx.fillStyle = sess.fillColor;
           ctx.fillRect(boxLeft, top, boxW, boxH);
 
-          // 2. Dashed Border
           ctx.strokeStyle = sess.borderColor;
           ctx.lineWidth = 1.2;
           ctx.setLineDash([4, 4]);
           ctx.strokeRect(boxLeft, top, boxW, boxH);
 
-          // 3. Header Label at Top Left inside Box (only if left edge of box is on-screen)
           if (x1 >= 0 && x1 < width - 70) {
             ctx.fillStyle = sess.color;
             ctx.font = "bold 9.5px 'IBM Plex Mono', monospace";
@@ -723,7 +914,6 @@ export const LiquidityChart = ({
             ctx.fillText(sess.title, x1 + 5, top + 4);
           }
 
-          // 4. Horizontal Projection Lines to the Right (scoped strictly to this day's session)
           const isLatestDay = dIdx === dayKeys.length - 1;
           const dayEndCoord = timeScale.logicalToCoordinate(dayLastIdx + 0.5);
           const lineEndX = isLatestDay
@@ -736,7 +926,6 @@ export const LiquidityChart = ({
             const isNearPdh = prevPdh && Math.abs(sessHigh - prevPdh) / sessHigh < 0.003;
             const isNearPdl = prevPdl && Math.abs(sessLow - prevPdl) / sessLow < 0.003;
 
-            // KZ High Line
             ctx.beginPath();
             ctx.strokeStyle = isNearPdh ? "#F43F5E" : sess.borderColor;
             ctx.lineWidth = 1;
@@ -745,9 +934,8 @@ export const LiquidityChart = ({
             ctx.lineTo(lineEndX, yTop);
             ctx.stroke();
 
-            // High Label
             if (x2 < width - 40) {
-              const hiLabel = `${isNearPdh ? `PDH ${prevPdh.toFixed(1)}  ` : ""}KZ High ${sessHigh.toFixed(1)}`;
+              const hiLabel = `${isNearPdh ? `PDH ${fmt(prevPdh)}  ` : ""}KZ High ${fmt(sessHigh)}`;
               ctx.fillStyle = isNearPdh ? "#F43F5E" : sess.color;
               ctx.font = "bold 9px 'IBM Plex Mono', monospace";
               ctx.textAlign = "left";
@@ -755,7 +943,6 @@ export const LiquidityChart = ({
               ctx.fillText(hiLabel, x2 + 5, yTop - 3);
             }
 
-            // KZ Low Line
             ctx.beginPath();
             ctx.strokeStyle = sess.borderColor;
             ctx.lineWidth = 1;
@@ -764,9 +951,8 @@ export const LiquidityChart = ({
             ctx.lineTo(lineEndX, yBottom);
             ctx.stroke();
 
-            // Low Label
             if (x2 < width - 40) {
-              const loLabel = `${isNearPdl ? `PDL ${prevPdl.toFixed(1)}  ` : ""}KZ Low ${sessLow.toFixed(1)}`;
+              const loLabel = `${isNearPdl ? `PDL ${fmt(prevPdl)}  ` : ""}KZ Low ${fmt(sessLow)}`;
               ctx.fillStyle = sess.color;
               ctx.font = "bold 9px 'IBM Plex Mono', monospace";
               ctx.textAlign = "left";
@@ -774,7 +960,6 @@ export const LiquidityChart = ({
               ctx.fillText(loLabel, x2 + 5, yBottom + 3);
             }
 
-            // PDM (Previous Day Midpoint) Line if NSE Open session
             if (sess.id === "nse_open" && prevPdm) {
               const yPdm = cs.priceToCoordinate(prevPdm);
               if (yPdm !== null) {
@@ -791,13 +976,12 @@ export const LiquidityChart = ({
                   ctx.font = "bold 9px 'IBM Plex Mono', monospace";
                   ctx.textAlign = "left";
                   ctx.textBaseline = "top";
-                  ctx.fillText(`PDM ${prevPdm.toFixed(1)}`, x2 + 5, yPdm + 3);
+                  ctx.fillText(`PDM ${fmt(prevPdm)}`, x2 + 5, yPdm + 3);
                 }
               }
             }
           }
 
-          // 5. Sweeps Detection (Bearish Sweep / Bullish Sweep)
           let highSwept = false;
           let lowSwept = false;
           for (let sIdx = lastIdx + 1; sIdx <= dayLastIdx; sIdx++) {
@@ -813,7 +997,7 @@ export const LiquidityChart = ({
               if (barX !== null && barX > 0 && barX < width) {
                 if (barY === null) barY = 20;
                 ctx.font = "bold 9.5px 'IBM Plex Mono', monospace";
-                ctx.fillStyle = "#FF0055"; // Vivid Pink / Crimson Bearish Sweep
+                ctx.fillStyle = "#FF0055";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "bottom";
                 ctx.fillText("▼ Bearish Sweep", barX, Math.max(16, barY - 5));
@@ -829,7 +1013,7 @@ export const LiquidityChart = ({
               if (barX !== null && barX > 0 && barX < width) {
                 if (barY === null) barY = height - 20;
                 ctx.font = "bold 9.5px 'IBM Plex Mono', monospace";
-                ctx.fillStyle = "#00FF66"; // Vivid Emerald Green Bullish Sweep
+                ctx.fillStyle = "#00FF66";
                 ctx.textAlign = "center";
                 ctx.textBaseline = "top";
                 ctx.fillText("▲ Bullish Sweep", barX, Math.min(height - 16, barY + 7));
@@ -873,31 +1057,41 @@ export const LiquidityChart = ({
       },
       rightPriceScale: {
         borderColor: "rgba(255,255,255,0.08)",
-        scaleMargins: { top: 0.1, bottom: 0.15 },
+        minimumWidth: 82,
+        scaleMargins: { top: 0.12, bottom: 0.18 },
       },
       timeScale: {
         borderColor: "rgba(255,255,255,0.08)",
+        visible: showTimeScale,
         timeVisible: true,
         secondsVisible: false,
       },
     });
 
-    const cs = chart.addCandlestickSeries({
-      upColor: "#10B981",
-      downColor: "#F43F5E",
-      wickUpColor: "rgba(16,185,129,0.7)",
-      wickDownColor: "rgba(244,63,94,0.7)",
-      borderVisible: false,
-    });
-
     chartRef.current = chart;
-    candleRef.current = cs;
 
     if (apiRef) {
       apiRef.current = {
         reset: () => {
           chart.timeScale().resetTimeScale();
           chart.timeScale().fitContent();
+          setTimeout(() => redrawRef.current?.(), 50);
+        },
+        scrollToLatest: () => {
+          chart.timeScale().scrollToRealTime();
+          setTimeout(() => redrawRef.current?.(), 50);
+        },
+        setVisibleBars: (count) => {
+          const total = stateRef.current?.data?.candles?.length || 0;
+          if (total === 0) return;
+          if (!count || count >= total) {
+            chart.timeScale().fitContent();
+          } else {
+            chart.timeScale().setVisibleLogicalRange({
+              from: Math.max(0, total - count),
+              to: total + 3,
+            });
+          }
           setTimeout(() => redrawRef.current?.(), 50);
         },
         zoomIn: () => {
@@ -951,71 +1145,291 @@ export const LiquidityChart = ({
       };
     }
 
-    // Subscribe to pan / zoom for seamless synchronized drawing
-    chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+    if (syncRef?.current) {
+      syncRef.current.onMainRedraw = () => redrawRef.current?.();
+    }
+
+    const handleMainRangeChange = (range) => {
       redrawRef.current?.();
-    });
+      if (!range || !syncRef?.current) return;
+      if (syncRef.current.isSyncingRange) return;
+      syncRef.current.isSyncingRange = true;
+      syncRef.current.lastRange = range;
+      try {
+        syncRef.current.panes.forEach((pane, id) => {
+          if (id !== "main" && pane.chart) {
+            try {
+              pane.chart.timeScale().setVisibleLogicalRange(range);
+            } catch (_) {}
+          }
+        });
+      } finally {
+        syncRef.current.isSyncingRange = false;
+      }
+    };
+
+    const handleMainCrosshairMove = (param) => {
+      if (!syncRef?.current) return;
+      if (syncRef.current.isSyncingCrosshair) return;
+      syncRef.current.isSyncingCrosshair = true;
+      try {
+        const t = param?.time ?? null;
+        if (onCrosshairMoveGlobal) onCrosshairMoveGlobal(t);
+        syncRef.current.panes.forEach((pane, id) => {
+          if (id !== "main" && pane.chart && pane.series) {
+            try {
+              if (t !== null) {
+                const v = pane.getValueAtTime?.(t);
+                if (v !== undefined && v !== null) {
+                  pane.chart.setCrosshairPosition(v, t, pane.series);
+                } else {
+                  pane.chart.clearCrosshairPosition();
+                }
+              } else {
+                pane.chart.clearCrosshairPosition();
+              }
+            } catch (_) {}
+          }
+        });
+      } finally {
+        syncRef.current.isSyncingCrosshair = false;
+      }
+    };
+
+    chart.timeScale().subscribeVisibleLogicalRangeChange(handleMainRangeChange);
+    chart.subscribeCrosshairMove(handleMainCrosshairMove);
 
     const ro = new ResizeObserver(() => {
-      chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
-      redrawRef.current?.();
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        chart.applyOptions({ width: el.clientWidth, height: el.clientHeight });
+        redrawRef.current?.();
+      }
     });
     ro.observe(el);
 
     return () => {
       ro.disconnect();
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(handleMainRangeChange);
+      chart.unsubscribeCrosshairMove(handleMainCrosshairMove);
+      if (syncRef?.current) {
+        syncRef.current.panes.delete("main");
+        syncRef.current.onMainRedraw = null;
+      }
       chart.remove();
       chartRef.current = null;
       candleRef.current = null;
+      volSeriesRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Update bottom timeScale visibility when sub-panes toggle
+  useEffect(() => {
+    if (chartRef.current) {
+      chartRef.current.applyOptions({
+        timeScale: { visible: showTimeScale },
+      });
+    }
+  }, [showTimeScale]);
+
+  // Apply Scale Mode (Normal / Logarithmic / Percentage) & AutoScale
+  useEffect(() => {
+    if (!chartRef.current) return;
+    const mode =
+      scaleMode === "log"
+        ? PriceScaleMode.Logarithmic
+        : scaleMode === "pct"
+        ? PriceScaleMode.Percentage
+        : PriceScaleMode.Normal;
+    chartRef.current.priceScale("right").applyOptions({
+      mode,
+      autoScale,
+    });
+  }, [scaleMode, autoScale]);
+
   // ==========================================
-  // Sync Candlesticks, BRC highlights, Zones & Indicators
+  // Sync Primary Series, Chart Type, Volume & Indicators
   // ==========================================
   useEffect(() => {
     const chart = chartRef.current;
-    const cs = candleRef.current;
-    if (!chart || !cs || !data || !data.candles) return;
+    if (!chart || !data || !data.candles || data.candles.length === 0) return;
 
     try {
-      // 1. Candlestick formatting with HIGH-CONTRAST BRC highlights
-      const formattedCandles = data.candles.map((c) => {
-        const item = {
-          time: c.time,
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-        };
+      const priceFormat = {
+        type: "price",
+        precision: priceDec,
+        minMove: Number((1 / Math.pow(10, priceDec)).toFixed(priceDec)),
+      };
 
-        if (indConfig.showBrcBars) {
-          const isBrc = c.brc && c.brc.includes("BRC");
-          if (isBrc) {
-            if (c.brc.includes("Bullish")) {
-              item.color = "#00FF66";      // Electric Neon Emerald
-              item.wickColor = "#00FF66";
-            } else if (c.brc.includes("Bearish")) {
-              item.color = "#FF0055";      // Electric Neon Hot Pink/Crimson
-              item.wickColor = "#FF0055";
-            } else {
-              item.color = "#FFD700";      // Electric Gold
-              item.wickColor = "#FFD700";
-            }
-          } else {
-            // Muted normal candles so BRC pops out
-            const isUp = c.close >= c.open;
-            item.color = isUp ? "rgba(16,185,129,0.4)" : "rgba(244,63,94,0.4)";
-            item.wickColor = isUp ? "rgba(16,185,129,0.3)" : "rgba(244,63,94,0.3)";
-          }
+      // Recreate primary series if chartType changed (or not created yet)
+      if (chartTypeRef.current !== chartType || !candleRef.current) {
+        if (candleRef.current) {
+          linesRef.current = [];
+          try {
+            chart.removeSeries(candleRef.current);
+          } catch (_) {}
+          candleRef.current = null;
         }
-        return item;
+
+        let primarySeries;
+        if (chartType === "hollow") {
+          primarySeries = chart.addCandlestickSeries({
+            upColor: "transparent",
+            downColor: "#F43F5E",
+            borderUpColor: "#10B981",
+            borderDownColor: "#F43F5E",
+            wickUpColor: "#10B981",
+            wickDownColor: "#F43F5E",
+            priceFormat,
+          });
+        } else if (chartType === "bars") {
+          primarySeries = chart.addBarSeries({
+            upColor: "#10B981",
+            downColor: "#F43F5E",
+            thinBars: false,
+            priceFormat,
+          });
+        } else if (chartType === "line") {
+          primarySeries = chart.addLineSeries({
+            color: "#F59E0B",
+            lineWidth: 2,
+            priceFormat,
+          });
+        } else if (chartType === "area") {
+          primarySeries = chart.addAreaSeries({
+            lineColor: "#F59E0B",
+            topColor: "rgba(245, 158, 11, 0.34)",
+            bottomColor: "rgba(245, 158, 11, 0.02)",
+            lineWidth: 2,
+            priceFormat,
+          });
+        } else if (chartType === "baseline") {
+          const midIdx = Math.max(0, data.candles.length - 35);
+          const baseP = data.candles[midIdx]?.open ?? data.candles[0].close;
+          primarySeries = chart.addBaselineSeries({
+            baseValue: { type: "price", price: baseP },
+            topLineColor: "#10B981",
+            topFillColor1: "rgba(16, 185, 129, 0.28)",
+            topFillColor2: "rgba(16, 185, 129, 0.02)",
+            bottomLineColor: "#F43F5E",
+            bottomFillColor1: "rgba(244, 63, 94, 0.02)",
+            bottomFillColor2: "rgba(244, 63, 94, 0.28)",
+            lineWidth: 2,
+            priceFormat,
+          });
+        } else {
+          // candles or heikin
+          primarySeries = chart.addCandlestickSeries({
+            upColor: "#10B981",
+            downColor: "#F43F5E",
+            wickUpColor: "rgba(16,185,129,0.7)",
+            wickDownColor: "rgba(244,63,94,0.7)",
+            borderVisible: false,
+            priceFormat,
+          });
+        }
+
+        candleRef.current = primarySeries;
+        chartTypeRef.current = chartType;
+      } else {
+        candleRef.current.applyOptions({ priceFormat });
+      }
+
+      const cs = candleRef.current;
+
+      // Register in syncRef
+      const cMap = new Map();
+      const fullMap = new Map();
+      data.candles.forEach((c) => {
+        cMap.set(c.time, c.close);
+        fullMap.set(c.time, c);
       });
+      candleCloseMapRef.current = cMap;
+      candleByTimeRef.current = fullMap;
 
-      cs.setData(formattedCandles);
+      if (syncRef?.current) {
+        syncRef.current.panes.set("main", {
+          chart,
+          series: cs,
+          getValueAtTime: (t) => candleCloseMapRef.current.get(t),
+        });
+      }
 
-      // 2. Markers for Sweeps and BRC Volatility Expansion
+      // 1. Primary series data formatting
+      const sourceCandles =
+        chartType === "heikin" ? calculateHeikinAshi(data.candles) : data.candles;
+
+      if (chartType === "line" || chartType === "area" || chartType === "baseline") {
+        cs.setData(sourceCandles.map((c) => ({ time: c.time, value: c.close })));
+      } else {
+        const formatted = sourceCandles.map((c) => {
+          const item = {
+            time: c.time,
+            open: c.open,
+            high: c.high,
+            low: c.low,
+            close: c.close,
+          };
+          if (indConfig.showBrcBars && chartType !== "bars") {
+            const isBrc = c.brc && c.brc.includes("BRC");
+            if (isBrc) {
+              if (c.brc.includes("Bullish")) {
+                item.color = "#00FF66";
+                item.wickColor = "#00FF66";
+                item.borderColor = "#00FF66";
+              } else if (c.brc.includes("Bearish")) {
+                item.color = "#FF0055";
+                item.wickColor = "#FF0055";
+                item.borderColor = "#FF0055";
+              } else {
+                item.color = "#FFD700";
+                item.wickColor = "#FFD700";
+                item.borderColor = "#FFD700";
+              }
+            } else if (chartType !== "hollow") {
+              const isUp = c.close >= c.open;
+              item.color = isUp ? "rgba(16,185,129,0.4)" : "rgba(244,63,94,0.4)";
+              item.wickColor = isUp ? "rgba(16,185,129,0.3)" : "rgba(244,63,94,0.3)";
+            }
+          }
+          return item;
+        });
+        cs.setData(formatted);
+      }
+
+      // 2. Volume Histogram
+      if (indConfig.showVolume) {
+        if (!volSeriesRef.current) {
+          volSeriesRef.current = chart.addHistogramSeries({
+            priceFormat: { type: "volume" },
+            priceScaleId: "volume",
+            lastValueVisible: false,
+            priceLineVisible: false,
+          });
+          chart.priceScale("volume").applyOptions({
+            scaleMargins: { top: 0.82, bottom: 0 },
+          });
+        }
+        const volData = data.candles.map((c) => {
+          const v = c.volume && c.volume > 0 ? c.volume : Math.abs(c.high - c.low);
+          return {
+            time: c.time,
+            value: v,
+            color:
+              c.close >= c.open
+                ? "rgba(16, 185, 129, 0.28)"
+                : "rgba(244, 63, 94, 0.28)",
+          };
+        });
+        volSeriesRef.current.setData(volData);
+      } else if (volSeriesRef.current) {
+        try {
+          chart.removeSeries(volSeriesRef.current);
+        } catch (_) {}
+        volSeriesRef.current = null;
+      }
+
+      // 3. Markers for Sweeps and BRC
       const markers = [];
       if (showSweeps && data.sweeps) {
         data.sweeps.forEach((s) => {
@@ -1029,7 +1443,6 @@ export const LiquidityChart = ({
         });
       }
 
-      // Add prominent BRC tags if enabled
       if (indConfig.showBrcLabels) {
         data.candles.forEach((c) => {
           if (c.brc && c.brc.includes("BRC")) {
@@ -1059,8 +1472,12 @@ export const LiquidityChart = ({
       }
       cs.setMarkers(markers);
 
-      // 3. Clear & re-add indicators
-      Object.values(indSeriesRef.current).forEach((s) => chart.removeSeries(s));
+      // 4. Clear & re-add overlay indicators
+      Object.values(indSeriesRef.current).forEach((s) => {
+        try {
+          chart.removeSeries(s);
+        } catch (_) {}
+      });
       indSeriesRef.current = {};
 
       const addLine = (key, lineData, color, lineWidth = 1, lineStyle = LineStyle.Solid) => {
@@ -1079,25 +1496,29 @@ export const LiquidityChart = ({
         indSeriesRef.current[key] = s;
       };
 
-      // EMA 9, 21, 58
       if (indConfig.showEma9 && data.ema9) addLine("ema9", data.ema9, "#06B6D4", 1.5);
       if (indConfig.showEma21 && data.ema21) addLine("ema21", data.ema21, "#F59E0B", 1.5);
       if (indConfig.showEma58 && data.ema58) addLine("ema58", data.ema58, "#A855F7", 1.5);
+      if (indConfig.showSma50 && data.sma50) addLine("sma50", data.sma50, "#34D399", 1.5);
+      if (indConfig.showSma200 && data.sma200) addLine("sma200", data.sma200, "#FB923C", 1.75);
+      if (indConfig.showVwap && data.vwapSeries) addLine("vwap", data.vwapSeries, "#F472B6", 1.5, LineStyle.Dashed);
 
-      // Bollinger Bands 2.5σ
       if (indConfig.showBb25 && data.bb) {
         addLine("bb_basis", data.bb.basis, "rgba(148,163,184,0.6)", 1, LineStyle.Dashed);
         addLine("bb_u25", data.bb.u25, "rgba(56,189,248,0.75)", 1);
         addLine("bb_l25", data.bb.l25, "rgba(56,189,248,0.75)", 1);
       }
-      // Bollinger Bands 3.0σ
       if (indConfig.showBb30 && data.bb) {
         addLine("bb_u30", data.bb.u30, "rgba(37,99,235,0.7)", 1, LineStyle.Dotted);
         addLine("bb_l30", data.bb.l30, "rgba(37,99,235,0.7)", 1, LineStyle.Dotted);
       }
 
-      // 4. Classic & Fibonacci Pivots Price Lines
-      linesRef.current.forEach((l) => cs.removePriceLine(l));
+      // 5. Classic & Fibonacci Pivots Price Lines
+      linesRef.current.forEach((l) => {
+        try {
+          cs.removePriceLine(l);
+        } catch (_) {}
+      });
       linesRef.current = [];
 
       if (indConfig.showClassicPivots && data.pivots?.classic) {
@@ -1119,7 +1540,6 @@ export const LiquidityChart = ({
         if (S2) linesRef.current.push(cs.createPriceLine({ price: S2, color: "#38BDF8", title: "Fib 61.8%" }));
       }
 
-      // Liquidity price lines on right price scale
       if (data.zones) {
         data.zones.forEach((z) => {
           const flagged = z.side === "BSL" ? showBSL : showSSL;
@@ -1139,7 +1559,6 @@ export const LiquidityChart = ({
         });
       }
 
-      // 5. Last Price line
       if (data.lastPrice) {
         linesRef.current.push(
           cs.createPriceLine({
@@ -1153,31 +1572,41 @@ export const LiquidityChart = ({
         );
       }
 
-      if (data.candles && data.candles.length >= 958 && data.symbol === "NIFTY 50") {
-        chart.timeScale().setVisibleLogicalRange({ from: 932, to: 958 });
-      } else if (data.candles && data.candles.length > 30) {
+      // Reset visible range only when switching symbol/timeframe (not when toggling an indicator!)
+      const symTfKey = `${data.symbol}|${data.timeframe}|${data.isReplay ? "replay" : data.candles.length}`;
+      if (lastSymbolTfRef.current !== `${data.symbol}|${data.timeframe}`) {
+        lastSymbolTfRef.current = `${data.symbol}|${data.timeframe}`;
+        if (data.candles.length >= 958 && data.symbol === "NIFTY 50") {
+          chart.timeScale().setVisibleLogicalRange({ from: 915, to: 965 });
+        } else if (data.candles.length > 40) {
+          const total = data.candles.length;
+          chart.timeScale().setVisibleLogicalRange({ from: total - 60, to: total + 4 });
+        } else {
+          chart.timeScale().fitContent();
+        }
+      } else if (data.isReplay && symTfKey) {
         const total = data.candles.length;
-        chart.timeScale().setVisibleLogicalRange({ from: total - 35, to: total + 3 });
-      } else {
-        chart.timeScale().fitContent();
+        const rng = chart.timeScale().getVisibleLogicalRange();
+        if (rng && rng.to < total) {
+          chart.timeScale().setVisibleLogicalRange({ from: rng.from + 1, to: total + 3 });
+        }
       }
-      setTimeout(redrawCanvas, 50);
+
+      setTimeout(redrawCanvas, 40);
     } catch (err) {
       console.error("LiquidityChart update error:", err);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, showBSL, showSSL, showSweeps, selectedZone, indConfig]);
+  }, [data, showBSL, showSSL, showSweeps, selectedZone, indConfig, chartType, priceDec]);
 
-  // Redraw canvas whenever drawings prop changes (e.g. deletion, clear, updates)
   useEffect(() => {
     if (selectedDrawingId && !drawings.some((d) => d.id === selectedDrawingId)) {
       setSelectedDrawingId(null);
       setQuickMenu(null);
     }
     redrawRef.current?.();
-  }, [drawings, selectedDrawingId]);
+  }, [drawings, selectedDrawingId, hideDrawings]);
 
-  // When activeTool changes, cancel any pending drawing anchor
   const prevToolRef = useRef(activeTool);
   useEffect(() => {
     if (prevToolRef.current !== activeTool) {
@@ -1191,7 +1620,7 @@ export const LiquidityChart = ({
   }, [activeTool]);
 
   // ==========================================
-  // Mouse & Touch Handlers (Drawings & Settings)
+  // Mouse & Touch Handlers (Drawings + Drag Edit + Replay)
   // ==========================================
   const snapPriceAndLogical = (rawP, rawL) => {
     if (!magnetActive || !data || !data.candles || data.candles.length === 0) {
@@ -1214,54 +1643,74 @@ export const LiquidityChart = ({
     return { price: bestP, logical: idx };
   };
 
+  const getXCoordHelper = (logical) => {
+    const chart = chartRef.current;
+    if (!chart || logical == null) return null;
+    const timeScale = chart.timeScale();
+    const direct = timeScale.logicalToCoordinate(logical);
+    if (direct !== null) return direct;
+    const logicalRange = timeScale.getVisibleLogicalRange();
+    const width = canvasRef.current?.clientWidth || 800;
+    if (logicalRange && logicalRange.to !== logicalRange.from) {
+      const barW = width / (logicalRange.to - logicalRange.from);
+      return (logical - logicalRange.from) * barW;
+    }
+    return null;
+  };
+
   const findDrawingAt = (x, y) => {
+    if (hideDrawings) return null;
     const chart = chartRef.current;
     const cs = candleRef.current;
     const currentDrawings = drawingsRef.current || drawings || [];
     if (!chart || !cs || currentDrawings.length === 0) return null;
-    const timeScale = chart.timeScale();
     const width = canvasRef.current?.clientWidth || 800;
-
-    const logicalRange = timeScale.getVisibleLogicalRange();
-    const getXCoord = (logical) => {
-      if (logical == null) return null;
-      const direct = timeScale.logicalToCoordinate(logical);
-      if (direct !== null) return direct;
-      if (logicalRange && logicalRange.to !== logicalRange.from) {
-        const barW = width / (logicalRange.to - logicalRange.from);
-        return (logical - logicalRange.from) * barW;
-      }
-      return null;
-    };
 
     for (let i = currentDrawings.length - 1; i >= 0; i--) {
       const d = currentDrawings[i];
-      const x1 = getXCoord(d.l1);
+      if (d.type === "brush") {
+        if (d.pts && d.pts.length > 1) {
+          for (let j = 1; j < d.pts.length; j++) {
+            const x1 = getXCoordHelper(d.pts[j - 1].l);
+            const y1 = cs.priceToCoordinate(d.pts[j - 1].p);
+            const x2 = getXCoordHelper(d.pts[j].l);
+            const y2 = cs.priceToCoordinate(d.pts[j].p);
+            if (x1 != null && y1 != null && x2 != null && y2 != null) {
+              if (distToSegment(x, y, x1, y1, x2, y2) <= 14) return d;
+            }
+          }
+        }
+        continue;
+      }
+
+      const x1 = getXCoordHelper(d.l1);
       const y1 = d.p1 != null ? cs.priceToCoordinate(d.p1) : null;
-      const x2 = d.l2 != null ? getXCoord(d.l2) : x1;
+      const x2 = d.l2 != null ? getXCoordHelper(d.l2) : x1;
       const y2 = d.p2 != null ? cs.priceToCoordinate(d.p2) : y1;
 
       if (d.type === "hline") {
-        if (y1 !== null && Math.abs(y - y1) <= 16) return d;
+        if (y1 !== null && Math.abs(y - y1) <= 14) return d;
       } else if (d.type === "vline") {
-        if (x1 !== null && Math.abs(x - x1) <= 16) return d;
-      } else if (d.type === "trend") {
+        if (x1 !== null && Math.abs(x - x1) <= 14) return d;
+      } else if (d.type === "text") {
+        if (x1 !== null && y1 !== null && x >= x1 - 12 && x <= x1 + 90 && y >= y1 - 20 && y <= y1 + 12) return d;
+      } else if (d.type === "trend" || d.type === "channel") {
         if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
-          if (distToSegment(x, y, x1, y1, x2, y2) <= 18) return d;
+          if (distToSegment(x, y, x1, y1, x2, y2) <= 16) return d;
           const midX = (x1 + x2) / 2;
           const midY = (y1 + y2) / 2 - 8;
-          if (Math.hypot(x - midX, y - midY) <= 24) return d;
+          if (Math.hypot(x - midX, y - midY) <= 22) return d;
         }
       } else if (d.type === "ray") {
         if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
-          if (distToRay(x, y, x1, y1, x2, y2) <= 18) return d;
+          if (distToRay(x, y, x1, y1, x2, y2) <= 16) return d;
         }
-      } else if (d.type === "rect" || d.type === "pivbox") {
+      } else if (d.type === "rect" || d.type === "pivbox" || d.type === "long_pos" || d.type === "short_pos") {
         if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) {
           const minX = Math.min(x1, x2) - 12;
-          const maxX = Math.max(x1, x2) + 12;
-          const minY = Math.min(y1, y2) - 12;
-          const maxY = Math.max(y1, y2) + 12;
+          const maxX = Math.max(x1, x2, minX + 70) + 12;
+          const minY = Math.min(y1, y2) - 30;
+          const maxY = Math.max(y1, y2) + 30;
           if (x >= minX && x <= maxX && y >= minY && y <= maxY) return d;
         }
       } else if (d.type === "fib") {
@@ -1272,11 +1721,10 @@ export const LiquidityChart = ({
             const lowP = Math.min(d.p1, d.p2);
             const highP = Math.max(d.p1, d.p2);
             const rangeP = highP - lowP;
-            const ratios = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0];
-            for (const r of ratios) {
+            for (const r of [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0]) {
               const lvlP = d.p1 < d.p2 ? lowP + r * rangeP : highP - r * rangeP;
               const yL = cs.priceToCoordinate(lvlP);
-              if (yL !== null && Math.abs(y - yL) <= 14) return d;
+              if (yL !== null && Math.abs(y - yL) <= 12) return d;
             }
           }
         }
@@ -1287,7 +1735,7 @@ export const LiquidityChart = ({
           const minY = Math.min(y1, y2) - 8;
           const maxY = Math.max(y1, y2) + 8;
           if (x >= minX && x <= maxX && y >= minY && y <= maxY) return d;
-          if (distToSegment(x, y, x1, y1, x2, y2) <= 18) return d;
+          if (distToSegment(x, y, x1, y1, x2, y2) <= 16) return d;
         }
       }
     }
@@ -1297,14 +1745,10 @@ export const LiquidityChart = ({
   const handleDeleteDrawing = useCallback(
     (drawingId) => {
       if (!drawingId) return;
-      if (selectedDrawingId === drawingId) {
-        setSelectedDrawingId(null);
-      }
+      if (selectedDrawingId === drawingId) setSelectedDrawingId(null);
       setQuickMenu(null);
       setContextMenu(null);
-      if (onDeleteDrawing) {
-        onDeleteDrawing(drawingId);
-      }
+      if (onDeleteDrawing) onDeleteDrawing(drawingId);
       drawingsRef.current = (drawingsRef.current || []).filter((d) => d.id !== drawingId);
       redrawCanvas();
     },
@@ -1314,13 +1758,12 @@ export const LiquidityChart = ({
   const handleComeBack = () => {
     anchorRef.current = null;
     isDrawingRef.current = false;
+    dragEditRef.current = null;
     setCurrentDrawing(null);
     currentDrawingRef.current = null;
     setContextMenu(null);
     setQuickMenu(null);
-    if (onSelectTool) {
-      onSelectTool("cross");
-    }
+    if (onSelectTool) onSelectTool("cross");
     redrawCanvas();
   };
 
@@ -1328,7 +1771,6 @@ export const LiquidityChart = ({
     e.preventDefault();
     e.stopPropagation();
 
-    // Cancel in-progress drawing anchor if any
     const wasDrawingInProgress = Boolean(anchorRef.current || isDrawingRef.current);
     if (wasDrawingInProgress) {
       anchorRef.current = null;
@@ -1343,14 +1785,12 @@ export const LiquidityChart = ({
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    // Check if right-clicked on an existing drawing
     const hitDrawing = findDrawingAt(x, y);
     const currentDrawings = drawingsRef.current || drawings || [];
-    const targetDrawing = hitDrawing || (selectedDrawingId ? currentDrawings.find((d) => d.id === selectedDrawingId) : null);
+    const targetDrawing =
+      hitDrawing || (selectedDrawingId ? currentDrawings.find((d) => d.id === selectedDrawingId) : null);
 
-    if (targetDrawing) {
-      setSelectedDrawingId(targetDrawing.id);
-    }
+    if (targetDrawing) setSelectedDrawingId(targetDrawing.id);
 
     setQuickMenu(null);
     setContextMenu({
@@ -1363,7 +1803,6 @@ export const LiquidityChart = ({
     });
   };
 
-  // Keyboard shortcut: Delete key deletes selected drawing, Escape closes menus or exits tool
   useEffect(() => {
     const handleGlobalClick = (e) => {
       if (contextMenuRef.current && !contextMenuRef.current.contains(e.target)) {
@@ -1380,12 +1819,13 @@ export const LiquidityChart = ({
           setCurrentDrawing(null);
           currentDrawingRef.current = null;
         }
-        if (activeTool !== "cross" && onSelectTool) {
-          onSelectTool("cross");
-        }
+        if (activeTool !== "cross" && onSelectTool) onSelectTool("cross");
         redrawCanvas();
       } else if ((e.key === "Delete" || e.key === "Backspace") && selectedDrawingId) {
-        handleDeleteDrawing(selectedDrawingId);
+        const tag = document.activeElement?.tagName?.toLowerCase();
+        if (tag !== "input" && tag !== "textarea") {
+          handleDeleteDrawing(selectedDrawingId);
+        }
       }
     };
     window.addEventListener("mousedown", handleGlobalClick);
@@ -1397,7 +1837,7 @@ export const LiquidityChart = ({
   }, [activeTool, onSelectTool, selectedDrawingId, redrawCanvas, handleDeleteDrawing]);
 
   const handleContainerMouseMove = (e) => {
-    if (activeTool !== "cross") return;
+    if (activeTool !== "cross" || dragEditRef.current) return;
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const x = e.clientX - rect.left;
@@ -1436,7 +1876,6 @@ export const LiquidityChart = ({
       const dx = x - lastTapRef.current.x;
       const dy = y - lastTapRef.current.y;
       if (Math.hypot(dx, dy) < 32) {
-        // Double-tap triggered!
         const target = findDrawingAt(x, y);
         if (target) {
           setSelectedDrawingId(target.id);
@@ -1459,68 +1898,121 @@ export const LiquidityChart = ({
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
+    const chart = chartRef.current;
+    const cs = candleRef.current;
+    if (!chart || !cs) return;
+
+    // Bar Replay Pick Mode
+    if (isPickingReplay && onReplayPickBar) {
+      const rawL = chart.timeScale().coordinateToLogical(x);
+      if (rawL != null) {
+        onReplayPickBar(Math.max(10, Math.round(rawL)));
+      }
+      return;
+    }
+
+    // Crosshair Mode: select or drag-edit existing drawings
     if (activeTool === "cross") {
       const clickedDrawing = findDrawingAt(x, y);
       if (clickedDrawing) {
         setSelectedDrawingId(clickedDrawing.id);
         setQuickMenu({ x, y, drawing: clickedDrawing });
-        setTimeout(redrawCanvas, 20);
-      } else {
-        if (selectedDrawingId) {
-          setSelectedDrawingId(null);
-          setQuickMenu(null);
-          setTimeout(redrawCanvas, 20);
+
+        if (!lockDrawings) {
+          const rawP = cs.coordinateToPrice(y);
+          const rawL = chart.timeScale().coordinateToLogical(x);
+          if (rawP != null && rawL != null) {
+            const x1 = getXCoordHelper(clickedDrawing.l1);
+            const y1 = clickedDrawing.p1 != null ? cs.priceToCoordinate(clickedDrawing.p1) : null;
+            const x2 = clickedDrawing.l2 != null ? getXCoordHelper(clickedDrawing.l2) : null;
+            const y2 = clickedDrawing.p2 != null ? cs.priceToCoordinate(clickedDrawing.p2) : null;
+
+            let mode = "move";
+            if (x1 != null && y1 != null && Math.hypot(x - x1, y - y1) <= 12 && clickedDrawing.type !== "hline" && clickedDrawing.type !== "vline") {
+              mode = "p1";
+            } else if (x2 != null && y2 != null && Math.hypot(x - x2, y - y2) <= 12 && clickedDrawing.type !== "hline" && clickedDrawing.type !== "vline" && clickedDrawing.type !== "text") {
+              mode = "p2";
+            }
+
+            dragEditRef.current = {
+              id: clickedDrawing.id,
+              mode,
+              startL: rawL,
+              startP: rawP,
+              startX: x,
+              startY: y,
+              moved: false,
+              orig: JSON.parse(JSON.stringify(clickedDrawing)),
+            };
+            chart.applyOptions({ handleScroll: false, handleScale: false });
+          }
         }
+        setTimeout(redrawCanvas, 20);
+      } else if (selectedDrawingId) {
+        setSelectedDrawingId(null);
+        setQuickMenu(null);
+        setTimeout(redrawCanvas, 20);
       }
       return;
     }
 
-    const chart = chartRef.current;
-    const cs = candleRef.current;
-    if (!chart || !cs) return;
-
     const rawP = cs.coordinateToPrice(y);
     const rawL = chart.timeScale().coordinateToLogical(x);
     if (rawP == null || rawL == null) return;
-
     const { price, logical } = snapPriceAndLogical(rawP, rawL);
 
-    // Single-click tools: Horizontal line & Vertical line
-    if (activeTool === "hline") {
-      const hline = {
-        id: `hline-${Date.now()}`,
-        type: "hline",
+    // Single-click tools: hline, vline, text
+    if (activeTool === "hline" || activeTool === "vline" || activeTool === "text") {
+      let label;
+      if (activeTool === "text") {
+        label = window.prompt("Enter chart note text:", "Key Level");
+        if (!label || !label.trim()) return;
+      }
+      const item = {
+        id: `${activeTool}-${Date.now()}`,
+        type: activeTool,
         l1: logical,
         p1: price,
-        color: "#F59E0B",
+        label: label?.trim(),
+        color: activeTool === "vline" ? "#06B6D4" : activeTool === "text" ? "#E2E8F0" : "#F59E0B",
       };
-      const currentList = drawingsRef.current || drawings || [];
-      const nextDrawings = [...currentList, hline];
+      const nextDrawings = [...(drawingsRef.current || drawings || []), item];
       drawingsRef.current = nextDrawings;
       if (onUpdateDrawings) onUpdateDrawings(nextDrawings);
       redrawCanvas();
       return;
     }
 
-    if (activeTool === "vline") {
-      const vline = {
-        id: `vline-${Date.now()}`,
-        type: "vline",
-        l1: logical,
-        p1: price,
-        color: "#06B6D4",
+    // Brush tool
+    if (activeTool === "brush") {
+      isDrawingRef.current = true;
+      anchorRef.current = { tool: "brush", startX: x, startY: y };
+      const initial = {
+        id: `brush-${Date.now()}`,
+        type: "brush",
+        pts: [{ l: logical, p: price }],
+        color: "#38BDF8",
+        lineWidth: 2,
       };
-      const currentList = drawingsRef.current || drawings || [];
-      const nextDrawings = [...currentList, vline];
-      drawingsRef.current = nextDrawings;
-      if (onUpdateDrawings) onUpdateDrawings(nextDrawings);
+      currentDrawingRef.current = initial;
+      setCurrentDrawing(initial);
       redrawCanvas();
       return;
     }
 
-    // Two-point tools (trend, ray, rect, pivbox, fib, measure)
+    const defaultColor =
+      activeTool === "pivbox"
+        ? "#06B6D4"
+        : activeTool === "ray" || activeTool === "channel"
+        ? "#A855F7"
+        : activeTool === "long_pos"
+        ? "#10B981"
+        : activeTool === "short_pos"
+        ? "#F43F5E"
+        : "#F59E0B";
+
+    // Two-point tools
     if (!anchorRef.current) {
-      // First click: anchor 1
       isDrawingRef.current = true;
       anchorRef.current = { logical, price, startX: x, startY: y, tool: activeTool };
       const initial = {
@@ -1529,13 +2021,12 @@ export const LiquidityChart = ({
         p1: price,
         l2: logical,
         p2: price,
-        color: activeTool === "pivbox" ? "#06B6D4" : activeTool === "ray" ? "#A855F7" : "#F59E0B",
+        color: defaultColor,
       };
       currentDrawingRef.current = initial;
       setCurrentDrawing(initial);
       redrawCanvas();
     } else {
-      // Second click: anchor 2 (complete drawing)
       const finished = {
         id: `${activeTool}-${Date.now()}`,
         type: anchorRef.current.tool || activeTool,
@@ -1543,15 +2034,14 @@ export const LiquidityChart = ({
         p1: anchorRef.current.price,
         l2: logical,
         p2: price,
-        color: activeTool === "pivbox" ? "#06B6D4" : activeTool === "ray" ? "#A855F7" : "#F59E0B",
+        color: defaultColor,
       };
       isDrawingRef.current = false;
       anchorRef.current = null;
       currentDrawingRef.current = null;
       setCurrentDrawing(null);
 
-      const currentList = drawingsRef.current || drawings || [];
-      const nextDrawings = [...currentList, finished];
+      const nextDrawings = [...(drawingsRef.current || drawings || []), finished];
       drawingsRef.current = nextDrawings;
       if (onUpdateDrawings) onUpdateDrawings(nextDrawings);
       if (finished.type === "pivbox" && onSelectRegionPivots) onSelectRegionPivots(finished);
@@ -1560,20 +2050,83 @@ export const LiquidityChart = ({
   };
 
   const handleMouseMove = (e) => {
-    if (!isDrawingRef.current || !anchorRef.current) return;
     const chart = chartRef.current;
     const cs = candleRef.current;
     if (!chart || !cs) return;
-
     const rect = canvasRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
+    // 1. Handle Drag-Edit of existing drawing in Crosshair mode
+    if (dragEditRef.current) {
+      const de = dragEditRef.current;
+      const rawP = cs.coordinateToPrice(y);
+      const rawL = chart.timeScale().coordinateToLogical(x);
+      if (rawP == null || rawL == null) return;
+      const { price, logical } = snapPriceAndLogical(rawP, rawL);
+
+      if (Math.hypot(x - de.startX, y - de.startY) > 4) {
+        de.moved = true;
+        setQuickMenu(null);
+      }
+      if (!de.moved) return;
+
+      const dl = rawL - de.startL;
+      const dp = rawP - de.startP;
+      const o = de.orig;
+      let updated = { ...o };
+
+      if (de.mode === "p1") {
+        updated.l1 = logical;
+        updated.p1 = price;
+      } else if (de.mode === "p2") {
+        updated.l2 = logical;
+        updated.p2 = price;
+      } else if (o.type === "brush" && o.pts) {
+        updated.pts = o.pts.map((pt) => ({ l: pt.l + dl, p: pt.p + dp }));
+      } else {
+        if (o.l1 != null) updated.l1 = o.l1 + dl;
+        if (o.p1 != null) updated.p1 = o.p1 + dp;
+        if (o.l2 != null) updated.l2 = o.l2 + dl;
+        if (o.p2 != null) updated.p2 = o.p2 + dp;
+      }
+
+      drawingsRef.current = (drawingsRef.current || []).map((item) =>
+        item.id === de.id ? updated : item
+      );
+      redrawCanvas();
+      return;
+    }
+
+    // 2. Handle active new drawing preview
+    if (!isDrawingRef.current || !anchorRef.current) return;
+
     const rawP = cs.coordinateToPrice(y);
     const rawL = chart.timeScale().coordinateToLogical(x);
     if (rawP == null || rawL == null) return;
-
     const { price, logical } = snapPriceAndLogical(rawP, rawL);
+
+    if (anchorRef.current.tool === "brush" && currentDrawingRef.current) {
+      const updated = {
+        ...currentDrawingRef.current,
+        pts: [...currentDrawingRef.current.pts, { l: logical, p: price }],
+      };
+      currentDrawingRef.current = updated;
+      setCurrentDrawing(updated);
+      redrawCanvas();
+      return;
+    }
+
+    const defaultColor =
+      activeTool === "pivbox"
+        ? "#06B6D4"
+        : activeTool === "ray" || activeTool === "channel"
+        ? "#A855F7"
+        : activeTool === "long_pos"
+        ? "#10B981"
+        : activeTool === "short_pos"
+        ? "#F43F5E"
+        : "#F59E0B";
 
     const updated = {
       type: anchorRef.current.tool || activeTool,
@@ -1581,7 +2134,7 @@ export const LiquidityChart = ({
       p1: anchorRef.current.price,
       l2: logical,
       p2: price,
-      color: activeTool === "pivbox" ? "#06B6D4" : activeTool === "ray" ? "#A855F7" : "#F59E0B",
+      color: defaultColor,
     };
     currentDrawingRef.current = updated;
     setCurrentDrawing(updated);
@@ -1590,12 +2143,42 @@ export const LiquidityChart = ({
 
   const handleMouseUp = (e) => {
     if (e.button !== 0) return;
+
+    // Finish drag-edit in cross mode
+    if (dragEditRef.current) {
+      const de = dragEditRef.current;
+      dragEditRef.current = null;
+      chartRef.current?.applyOptions({ handleScroll: true, handleScale: true });
+      if (de.moved && onUpdateDrawings) {
+        onUpdateDrawings([...(drawingsRef.current || [])]);
+      }
+      redrawCanvas();
+      return;
+    }
+
     if (!isDrawingRef.current || !anchorRef.current) return;
+
+    // Finish Brush stroke
+    if (anchorRef.current.tool === "brush" && currentDrawingRef.current) {
+      const finished = currentDrawingRef.current;
+      isDrawingRef.current = false;
+      anchorRef.current = null;
+      currentDrawingRef.current = null;
+      setCurrentDrawing(null);
+      if (finished.pts.length >= 2) {
+        const nextDrawings = [...(drawingsRef.current || drawings || []), finished];
+        drawingsRef.current = nextDrawings;
+        if (onUpdateDrawings) onUpdateDrawings(nextDrawings);
+      }
+      redrawCanvas();
+      return;
+    }
+
     const rect = canvasRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-
     const dist = Math.hypot(x - anchorRef.current.startX, y - anchorRef.current.startY);
+
     if (dist > 15) {
       const chart = chartRef.current;
       const cs = candleRef.current;
@@ -1606,6 +2189,17 @@ export const LiquidityChart = ({
       if (rawP == null || rawL == null) return;
       const { price, logical } = snapPriceAndLogical(rawP, rawL);
 
+      const defaultColor =
+        activeTool === "pivbox"
+          ? "#06B6D4"
+          : activeTool === "ray" || activeTool === "channel"
+          ? "#A855F7"
+          : activeTool === "long_pos"
+          ? "#10B981"
+          : activeTool === "short_pos"
+          ? "#F43F5E"
+          : "#F59E0B";
+
       const finished = {
         id: `${activeTool}-${Date.now()}`,
         type: anchorRef.current.tool || activeTool,
@@ -1613,15 +2207,14 @@ export const LiquidityChart = ({
         p1: anchorRef.current.price,
         l2: logical,
         p2: price,
-        color: activeTool === "pivbox" ? "#06B6D4" : activeTool === "ray" ? "#A855F7" : "#F59E0B",
+        color: defaultColor,
       };
       isDrawingRef.current = false;
       anchorRef.current = null;
       currentDrawingRef.current = null;
       setCurrentDrawing(null);
 
-      const currentList = drawingsRef.current || drawings || [];
-      const nextDrawings = [...currentList, finished];
+      const nextDrawings = [...(drawingsRef.current || drawings || []), finished];
       drawingsRef.current = nextDrawings;
       if (onUpdateDrawings) onUpdateDrawings(nextDrawings);
       if (finished.type === "pivbox" && onSelectRegionPivots) onSelectRegionPivots(finished);
@@ -1629,7 +2222,16 @@ export const LiquidityChart = ({
     }
   };
 
+  // Compute live TradingView OHLCV status bar from hovered candle or last candle
   const lastBar = data?.candles && data.candles.length > 0 ? data.candles[data.candles.length - 1] : null;
+  const activeBar =
+    hoverTime != null && candleByTimeRef.current.has(hoverTime)
+      ? candleByTimeRef.current.get(hoverTime)
+      : lastBar;
+
+  const activeDelta = activeBar ? activeBar.close - activeBar.open : 0;
+  const activeDeltaPct = activeBar && activeBar.open ? (activeDelta / activeBar.open) * 100 : 0;
+  const isBarBull = activeDelta >= 0;
 
   return (
     <div
@@ -1640,16 +2242,66 @@ export const LiquidityChart = ({
       onTouchStart={handleTouchStart}
       onContextMenu={handleContextMenu}
     >
-      {/* Interactive Indicator Legend with Delete Buttons */}
-      <IndicatorLegendOverlay
-        indConfig={indConfig}
-        onDeleteIndicator={onDeleteIndicator}
-        onToggleIndicator={onToggleIndicator}
-        onOpenSettings={onOpenIndicatorSettings}
-        onClearAllIndicators={onClearAllIndicators}
-        lastBar={lastBar}
-        data={data}
-      />
+      {/* TradingView Top-Left Live OHLCV + Indicator Status Bar */}
+      <div className="pointer-events-none absolute top-2 left-2 z-20 flex flex-col gap-1 max-w-[calc(100%-96px)]">
+        {activeBar && (
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-md border border-white/[0.06] bg-[#070A10]/80 px-2 py-0.5 font-mono text-[10.5px] backdrop-blur-sm">
+            <span className="font-semibold text-white">{data?.symbol}</span>
+            <span className="text-slate-500">· {data?.timeframe}</span>
+            <span>
+              <span className="text-slate-500">O</span>{" "}
+              <span className={isBarBull ? "text-emerald-400" : "text-rose-400"}>
+                {Number(activeBar.open).toFixed(priceDec)}
+              </span>
+            </span>
+            <span>
+              <span className="text-slate-500">H</span>{" "}
+              <span className={isBarBull ? "text-emerald-400" : "text-rose-400"}>
+                {Number(activeBar.high).toFixed(priceDec)}
+              </span>
+            </span>
+            <span>
+              <span className="text-slate-500">L</span>{" "}
+              <span className={isBarBull ? "text-emerald-400" : "text-rose-400"}>
+                {Number(activeBar.low).toFixed(priceDec)}
+              </span>
+            </span>
+            <span>
+              <span className="text-slate-500">C</span>{" "}
+              <span className={isBarBull ? "text-emerald-400" : "text-rose-400"}>
+                {Number(activeBar.close).toFixed(priceDec)}
+              </span>
+            </span>
+            <span className={isBarBull ? "text-emerald-400 font-semibold" : "text-rose-400 font-semibold"}>
+              {activeDelta >= 0 ? "+" : ""}
+              {activeDelta.toFixed(priceDec)} ({activeDeltaPct >= 0 ? "+" : ""}
+              {activeDeltaPct.toFixed(2)}%)
+            </span>
+            {activeBar.volume > 0 && (
+              <span className="text-slate-400">
+                Vol {Number(activeBar.volume).toLocaleString(undefined, { maximumFractionDigits: 1 })}
+              </span>
+            )}
+          </div>
+        )}
+
+        <IndicatorLegendOverlay
+          indConfig={indConfig}
+          onDeleteIndicator={onDeleteIndicator}
+          onToggleIndicator={onToggleIndicator}
+          onOpenSettings={onOpenIndicatorSettings}
+          onClearAllIndicators={onClearAllIndicators}
+          lastBar={activeBar}
+          data={data}
+        />
+      </div>
+
+      {/* Bar Replay Pick Bar Instruction Banner */}
+      {isPickingReplay && (
+        <div className="pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 z-30 rounded-full border border-cyan-500/50 bg-cyan-950/90 px-4 py-1 font-mono text-[11px] text-cyan-200 shadow-xl backdrop-blur-md">
+          Click any candle on the chart to start Bar Replay from there
+        </div>
+      )}
 
       {/* Quick Action Floating Bar for Selected Drawing */}
       {quickMenu && (
@@ -1675,9 +2327,7 @@ export const LiquidityChart = ({
           <div className="h-3 w-[1px] bg-white/20" />
           <button
             type="button"
-            onClick={() => {
-              handleDeleteDrawing(quickMenu.drawing.id);
-            }}
+            onClick={() => handleDeleteDrawing(quickMenu.drawing.id)}
             title="Delete Drawing (Del)"
             className="flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-rose-400 hover:bg-rose-500/20"
           >
@@ -1700,30 +2350,30 @@ export const LiquidityChart = ({
           style={{
             position: "absolute",
             left: Math.max(10, Math.min((canvasRef.current?.clientWidth || 600) - 170, contextMenu.x)),
-            top: Math.max(10, Math.min((canvasRef.current?.clientHeight || 400) - 140, contextMenu.y)),
+            top: Math.max(10, Math.min((canvasRef.current?.clientHeight || 400) - 160, contextMenu.y)),
           }}
-          className="z-50 flex flex-col gap-0.5 min-w-[170px] rounded-xl border border-white/20 bg-[#090D14]/98 p-1.5 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-100 font-mono select-none"
+          className="z-50 flex flex-col gap-0.5 min-w-[175px] rounded-xl border border-white/20 bg-[#090D14]/98 p-1.5 shadow-2xl backdrop-blur-md animate-in fade-in zoom-in-95 duration-100 font-mono select-none"
         >
-          {/* Header indicator if a drawing is targeted */}
           {contextMenu.drawing && (
             <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 border-b border-white/[0.08] mb-1 flex items-center justify-between">
               <span>{TOOL_NAMES[contextMenu.drawing.type] || contextMenu.drawing.type.toUpperCase()}</span>
               {contextMenu.drawing.p1 != null && (
                 <span className="text-[9px] text-amber-400 font-normal">
-                  {contextMenu.drawing.p1.toFixed(1)}
+                  {Number(contextMenu.drawing.p1).toFixed(priceDec)}
                 </span>
               )}
             </div>
           )}
 
-          {/* 1. Delete Option */}
           {(contextMenu.drawing || contextMenu.hasDrawings) && (
             <button
               type="button"
               data-testid="ctx-delete-drawing"
               onClick={() => {
                 const currentDrawings = drawingsRef.current || drawings || [];
-                const idToDelete = contextMenu.drawing?.id || (currentDrawings.length > 0 ? currentDrawings[currentDrawings.length - 1]?.id : null);
+                const idToDelete =
+                  contextMenu.drawing?.id ||
+                  (currentDrawings.length > 0 ? currentDrawings[currentDrawings.length - 1]?.id : null);
                 if (idToDelete) handleDeleteDrawing(idToDelete);
               }}
               className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-500/15 hover:text-rose-300 transition-colors text-left"
@@ -1734,7 +2384,6 @@ export const LiquidityChart = ({
             </button>
           )}
 
-          {/* 2. Come back Option */}
           <button
             type="button"
             data-testid="ctx-come-back"
@@ -1746,14 +2395,13 @@ export const LiquidityChart = ({
             <span className="ml-auto text-[9px] text-amber-400/60 font-sans">Esc</span>
           </button>
 
-          {/* 3. Share / Snapshot (Copy image & Download PNG) */}
           <button
             type="button"
             data-testid="ctx-share-snapshot"
             onClick={async () => {
               setContextMenu(null);
               if (apiRef?.current?.takeSnapshot) {
-                await apiRef.current.takeSnapshot();
+                await apiRef.current.takeSnapshot(data?.symbol || "CHART");
               }
             }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/15 hover:text-emerald-300 transition-colors text-left"
@@ -1762,7 +2410,6 @@ export const LiquidityChart = ({
             <span>Share / Snapshot</span>
           </button>
 
-          {/* 3. Settings Option (if drawing is clicked) */}
           {contextMenu.drawing && (
             <button
               type="button"
@@ -1791,9 +2438,11 @@ export const LiquidityChart = ({
         onTouchStart={handleTouchStart}
         onContextMenu={handleContextMenu}
         className={`absolute inset-0 h-full w-full z-10 ${
-          activeTool !== "cross"
+          isPickingReplay
+            ? "cursor-pointer pointer-events-auto"
+            : activeTool !== "cross"
             ? "cursor-crosshair pointer-events-auto"
-            : hoveredDrawing
+            : hoveredDrawing || dragEditRef.current
             ? "cursor-pointer pointer-events-auto"
             : "pointer-events-none"
         }`}

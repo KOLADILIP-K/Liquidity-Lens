@@ -7,15 +7,18 @@ import {
   SELECTOR_CATEGORIES,
   CATEGORY_LABELS,
   formatRegPrice,
+  instrumentBySymbol,
 } from "@/data/registry";
 import { useInstrument } from "@/lib/instrumentContext";
+
+const ORIGINAL_DATA_SYMBOLS = new Set(["NIFTY 50", "XAU/USD", "XAG/USD", "BTC/USD", "ETH/USD"]);
 
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 export const InstrumentSelector = ({ open, onClose, onSelect, testIdPrefix = "selector" }) => {
   const { symbol: currentSymbol, favorites, toggleFavorite, recents } = useInstrument();
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState("crypto");
+  const [tab, setTab] = useState("index");
   const searchRef = useRef(null);
   const reduced = useReducedMotion();
   const closeRef = useRef(onClose);
@@ -57,7 +60,7 @@ export const InstrumentSelector = ({ open, onClose, onSelect, testIdPrefix = "se
   const recentInstruments = useMemo(
     () =>
       recents
-        .map((s) => instrumentLookup(s))
+        .map((s) => instrumentBySymbol[s])
         .filter(Boolean)
         .slice(0, 6),
     [recents]
@@ -220,7 +223,12 @@ export const InstrumentSelector = ({ open, onClose, onSelect, testIdPrefix = "se
                         <span className="hidden shrink-0 rounded-full border border-white/[0.08] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-500 lg:block">
                           {CATEGORY_LABELS[i.category]}
                         </span>
-                        {!i.realtime && (
+                        {ORIGINAL_DATA_SYMBOLS.has(i.symbol) && (
+                          <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/[0.1] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-emerald-400">
+                            Original
+                          </span>
+                        )}
+                        {!i.realtime && !ORIGINAL_DATA_SYMBOLS.has(i.symbol) && (
                           <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/[0.06] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-amber-400/80">
                             Delayed
                           </span>
