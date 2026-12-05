@@ -42,6 +42,7 @@ export const SubChartPane = ({
       width: el.clientWidth,
       height: el.clientHeight,
       layout: {
+        attributionLogo: false,
         background: { type: ColorType.Solid, color: "transparent" },
         textColor: "#8A94A6",
         fontFamily: "'IBM Plex Mono', 'JetBrains Mono', monospace",
