@@ -8,6 +8,7 @@ export const IndicatorLibraryModal = ({
   onChangeConfig,
   onResetDefaults,
   onClearAll,
+  symbol,
 }) => {
   if (!open) return null;
 
@@ -177,7 +178,7 @@ export const IndicatorLibraryModal = ({
                 { key: "showSma50", label: "SMA 50", dot: "bg-emerald-400" },
                 { key: "showSma200", label: "SMA 200", dot: "bg-orange-400" },
                 { key: "showVwap", label: "VWAP", dot: "bg-pink-400" },
-                { key: "showVolume", label: "Volume", dot: "bg-slate-400" },
+                ...(symbol === "NIFTY 50" ? [] : [{ key: "showVolume", label: "Volume", dot: "bg-slate-400" }]),
               ].map((it) => (
                 <div key={it.key} className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#0A0E16] p-2.5">
                   <label className="font-mono text-xs text-slate-300 flex items-center gap-2 cursor-pointer flex-1">

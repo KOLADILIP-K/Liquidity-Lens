@@ -118,21 +118,30 @@ const generateCandles = (symbol, tf) => {
 };
 
 export const detectLiquidity = (candles) => {
+  if (!candles || candles.length === 0) {
+    return {
+      zones: [],
+      sweeps: [],
+      stats: { total: 0, swept: 0, building: 0, untouched: 0, bsl: 0, ssl: 0 },
+    };
+  }
+  const startOffset = Math.max(0, candles.length - 4000);
+  const slice = startOffset > 0 ? candles.slice(startOffset) : candles;
   const k = 3;
   const tol = 0.0012;
-  const current = candles[candles.length - 1].close;
+  const current = slice[slice.length - 1].close;
 
   const swingsHigh = [];
   const swingsLow = [];
-  for (let i = k; i < candles.length - k; i++) {
+  for (let i = k; i < slice.length - k; i++) {
     let isHigh = true;
     let isLow = true;
     for (let j = i - k; j <= i + k; j++) {
-      if (candles[j].high > candles[i].high) isHigh = false;
-      if (candles[j].low < candles[i].low) isLow = false;
+      if (slice[j].high > slice[i].high) isHigh = false;
+      if (slice[j].low < slice[i].low) isLow = false;
     }
-    if (isHigh) swingsHigh.push({ i, price: candles[i].high });
-    if (isLow) swingsLow.push({ i, price: candles[i].low });
+    if (isHigh) swingsHigh.push({ i, price: slice[i].high });
+    if (isLow) swingsLow.push({ i, price: slice[i].low });
   }
 
   const cluster = (swings) => {
@@ -154,23 +163,23 @@ export const detectLiquidity = (candles) => {
   const zones = [];
   const build = (groups, side) => {
     groups.forEach((g) => {
-      const band = Math.max(g.price * 0.002, 15);
+      const band = Math.max(g.price * 0.002, g.price * 0.0005);
       const zone = {
-        id: `${side}-${g.firstIdx}-${Math.round(g.price * 10)}`,
+        id: `${side}-${g.firstIdx + startOffset}-${Math.round(g.price * 10)}`,
         side,
         price: g.price,
         low: g.price - band,
         high: g.price + band,
         touches: g.touches,
-        firstIdx: g.firstIdx,
-        lastIdx: g.lastIdx,
-        startTime: candles[g.firstIdx].time,
-        endTime: candles[candles.length - 1].time,
+        firstIdx: g.firstIdx + startOffset,
+        lastIdx: g.lastIdx + startOffset,
+        startTime: slice[g.firstIdx].time,
+        endTime: slice[slice.length - 1].time,
         status: null,
         sweptTime: null,
       };
-      for (let i = g.lastIdx + 1; i < candles.length; i++) {
-        const c = candles[i];
+      for (let i = g.lastIdx + 1; i < slice.length; i++) {
+        const c = slice[i];
         if (side === "BSL" && c.high > g.price * (1 + tol * 0.5) && c.close < g.price) {
           zone.status = "Swept";
           zone.sweptTime = c.time;
@@ -186,7 +195,7 @@ export const detectLiquidity = (candles) => {
         const dist = Math.abs(current - g.price) / current;
         zone.status = dist < 0.008 ? "Building" : "Untouched";
       }
-      const recency = 1 - (candles.length - g.lastIdx) / candles.length;
+      const recency = 1 - (slice.length - g.lastIdx) / slice.length;
       const proximity = 1 - Math.min(Math.abs(current - g.price) / current / 0.05, 1);
       zone.strength = Math.round(
         Math.min(

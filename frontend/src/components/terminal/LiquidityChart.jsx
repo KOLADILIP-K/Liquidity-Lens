@@ -709,51 +709,48 @@ export const LiquidityChart = ({
     // 3. ICT Killzones & Session Structure (Shaded Boxes, Projections, Sweeps)
     // -------------------------------------------------------------
     if (ic?.showIctKillzones && d?.candles && d.candles.length > 0) {
-      const isNifty = d.symbol === "NIFTY 50" || (d.candles[0]?.rawTime && d.candles[0].rawTime.includes("09:15"));
       const visibleRange = timeScale.getVisibleLogicalRange();
-      const minVisIdx = visibleRange ? Math.max(0, Math.floor(visibleRange.from) - 25) : 0;
-      const maxVisIdx = visibleRange ? Math.min(d.candles.length - 1, Math.ceil(visibleRange.to) + 25) : d.candles.length - 1;
+      const visSpan = visibleRange ? visibleRange.to - visibleRange.from : d.candles.length;
+      if (visSpan <= 240) {
+        const isNifty = d.symbol === "NIFTY 50" || (d.candles[0]?.rawTime && d.candles[0].rawTime.includes("09:15"));
+        const minVisIdx = visibleRange ? Math.max(0, Math.floor(visibleRange.from) - 25) : 0;
+        const maxVisIdx = visibleRange ? Math.min(d.candles.length - 1, Math.ceil(visibleRange.to) + 25) : d.candles.length - 1;
+        const scanStart = Math.max(0, minVisIdx - 120);
 
-      const daysMap = new Map();
-      for (let idx = 0; idx < d.candles.length; idx++) {
-        const c = d.candles[idx];
-        let dateStr = "";
-        let hours = 0;
-        let mins = 0;
+        const daysMap = new Map();
+        for (let idx = scanStart; idx <= maxVisIdx; idx++) {
+          const c = d.candles[idx];
+          let dateStr = "";
+          let hours = 0;
+          let mins = 0;
 
-        if (c.rawTime && typeof c.rawTime === "string") {
-          const parts = c.rawTime.split(" ");
-          dateStr = parts[0];
-          const tParts = (parts[1] || "00:00").split(":");
-          hours = parseInt(tParts[0], 10) || 0;
-          mins = parseInt(tParts[1], 10) || 0;
-        } else if (typeof c.time === "string") {
-          if (c.time.includes(" ")) {
-            const parts = c.time.split(" ");
+          if (c.rawTime && typeof c.rawTime === "string") {
+            const parts = c.rawTime.split(" ");
             dateStr = parts[0];
             const tParts = (parts[1] || "00:00").split(":");
             hours = parseInt(tParts[0], 10) || 0;
             mins = parseInt(tParts[1], 10) || 0;
-          } else {
-            dateStr = c.time;
-          }
-        } else if (typeof c.time === "number") {
-          const dt = new Date(c.time * 1000);
-          if (isNifty) {
-            hours = dt.getHours();
-            mins = dt.getMinutes();
-            dateStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-          } else {
+          } else if (typeof c.time === "string") {
+            if (c.time.includes(" ")) {
+              const parts = c.time.split(" ");
+              dateStr = parts[0];
+              const tParts = (parts[1] || "00:00").split(":");
+              hours = parseInt(tParts[0], 10) || 0;
+              mins = parseInt(tParts[1], 10) || 0;
+            } else {
+              dateStr = c.time;
+            }
+          } else if (typeof c.time === "number") {
+            const dt = new Date(c.time * 1000);
             hours = dt.getUTCHours();
             mins = dt.getUTCMinutes();
             dateStr = dt.toISOString().slice(0, 10);
           }
-        }
 
-        const totalMins = hours * 60 + mins;
-        if (!daysMap.has(dateStr)) daysMap.set(dateStr, []);
-        daysMap.get(dateStr).push({ candle: c, idx, hours, mins, totalMins });
-      }
+          const totalMins = hours * 60 + mins;
+          if (!daysMap.has(dateStr)) daysMap.set(dateStr, []);
+          daysMap.get(dateStr).push({ candle: c, idx, hours, mins, totalMins });
+        }
 
       const sessionsConfig = isNifty
         ? [
@@ -1025,6 +1022,7 @@ export const LiquidityChart = ({
         });
 
         prevDayCandles = dayCandles;
+      }
       }
     }
   }, [drawings, currentDrawing, selectedDrawingId]);
@@ -1398,8 +1396,8 @@ export const LiquidityChart = ({
         cs.setData(formatted);
       }
 
-      // 2. Volume Histogram
-      if (indConfig.showVolume) {
+      // 2. Volume Histogram (never shown for NIFTY 50 index)
+      if (indConfig.showVolume && data.symbol !== "NIFTY 50") {
         if (!volSeriesRef.current) {
           volSeriesRef.current = chart.addHistogramSeries({
             priceFormat: { type: "volume" },
@@ -1412,7 +1410,7 @@ export const LiquidityChart = ({
           });
         }
         const volData = data.candles.map((c) => {
-          const v = c.volume && c.volume > 0 ? c.volume : Math.abs(c.high - c.low);
+          const v = c.volume && c.volume > 0 ? c.volume : 0;
           return {
             time: c.time,
             value: v,
@@ -1573,19 +1571,19 @@ export const LiquidityChart = ({
         );
       }
 
-      // Reset visible range only when switching symbol/timeframe (not when toggling an indicator!)
-      const symTfKey = `${data.symbol}|${data.timeframe}|${data.isReplay ? "replay" : data.candles.length}`;
-      if (lastSymbolTfRef.current !== `${data.symbol}|${data.timeframe}`) {
-        lastSymbolTfRef.current = `${data.symbol}|${data.timeframe}`;
-        if (data.candles.length >= 958 && data.symbol === "NIFTY 50") {
-          chart.timeScale().setVisibleLogicalRange({ from: 915, to: 965 });
-        } else if (data.candles.length > 40) {
+      // Reset visible range when switching symbol/timeframe or finishing history load
+      const rangeKey = `${data.symbol}|${data.timeframe}|${data.isOriginal ? "orig" : "sim"}`;
+      if (lastSymbolTfRef.current !== rangeKey) {
+        lastSymbolTfRef.current = rangeKey;
+        if (data.timeframe === "1D") {
+          chart.timeScale().fitContent();
+        } else if (data.candles.length > 60) {
           const total = data.candles.length;
-          chart.timeScale().setVisibleLogicalRange({ from: total - 60, to: total + 4 });
+          chart.timeScale().setVisibleLogicalRange({ from: total - 90, to: total + 4 });
         } else {
           chart.timeScale().fitContent();
         }
-      } else if (data.isReplay && symTfKey) {
+      } else if (data.isReplay) {
         const total = data.candles.length;
         const rng = chart.timeScale().getVisibleLogicalRange();
         if (rng && rng.to < total) {
@@ -2278,7 +2276,7 @@ export const LiquidityChart = ({
               {activeDelta.toFixed(priceDec)} ({activeDeltaPct >= 0 ? "+" : ""}
               {activeDeltaPct.toFixed(2)}%)
             </span>
-            {activeBar.volume > 0 && (
+            {data?.symbol !== "NIFTY 50" && activeBar.volume > 0 && (
               <span className="text-slate-400">
                 Vol {Number(activeBar.volume).toLocaleString(undefined, { maximumFractionDigits: 1 })}
               </span>

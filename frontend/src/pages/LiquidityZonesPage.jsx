@@ -91,6 +91,84 @@ const ORIGINAL_SYMBOLS_SET = new Set([
   "SILVER",
 ]);
 
+const HISTORY_KEY_MAP = {
+  "NIFTY 50": "NIFTY 50",
+  "XAU/USD": "XAU/USD",
+  XAUUSD: "XAU/USD",
+  GOLD: "XAU/USD",
+  "XAG/USD": "XAG/USD",
+  XAGUSD: "XAG/USD",
+  SILVER: "XAG/USD",
+  "BTC/USD": "BTC/USD",
+  BTCUSDT: "BTC/USD",
+  "ETH/USD": "ETH/USD",
+  ETHUSDT: "ETH/USD",
+};
+
+const EMPTY_ARR = [];
+const EMPTY_BB = { basis: EMPTY_ARR, u25: EMPTY_ARR, l25: EMPTY_ARR, u30: EMPTY_ARR, l30: EMPTY_ARR };
+
+function sliceUpToTime(arr, maxTime) {
+  if (!arr || arr.length === 0) return EMPTY_ARR;
+  let lo = 0;
+  let hi = arr.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid].time <= maxTime) {
+      ans = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return ans >= 0 ? arr.slice(0, ans + 1) : EMPTY_ARR;
+}
+
+function getDateKey(t) {
+  if (typeof t === "string") return t.slice(0, 10);
+  if (typeof t === "number") return new Date(t * 1000).toISOString().slice(0, 10);
+  return "";
+}
+
+function computeLastCompletedDayPivots(candles) {
+  if (!candles || candles.length === 0) return null;
+  const lastIdx = candles.length - 1;
+  const latestDay = getDateKey(candles[lastIdx].time);
+  let targetDay = latestDay;
+  let end = lastIdx;
+  if (typeof candles[lastIdx].time === "number") {
+    let i = lastIdx;
+    while (i >= 0 && getDateKey(candles[i].time) === latestDay) i--;
+    if (i >= 0) {
+      targetDay = getDateKey(candles[i].time);
+      end = i;
+    }
+  }
+  let high = -Infinity;
+  let low = Infinity;
+  let close = candles[end].close;
+  let open = candles[end].open;
+  for (let i = end; i >= 0 && i >= end - 2000; i--) {
+    if (getDateKey(candles[i].time) !== targetDay) break;
+    if (candles[i].high > high) high = candles[i].high;
+    if (candles[i].low < low) low = candles[i].low;
+    open = candles[i].open;
+  }
+  if (!isFinite(high) || !isFinite(low)) return null;
+  return calculateRegionPivots(high, low, close, open);
+}
+
+const TF_BARS_PRESETS = {
+  "1m": { "1D": 390, "5D": 1950, "1M": 8500, "3M": 25000, "1Y": 100000, "5Y": 550000 },
+  "5m": { "1D": 78, "5D": 390, "1M": 1700, "3M": 5000, "1Y": 20000, "5Y": 110000 },
+  "15m": { "1D": 30, "5D": 140, "1M": 600, "3M": 1800, "1Y": 7200, "5Y": 36500 },
+  "30m": { "1D": 16, "5D": 75, "1M": 320, "3M": 960, "1Y": 3800, "5Y": 19000 },
+  "1H": { "1D": 8, "5D": 40, "1M": 170, "3M": 500, "1Y": 2000, "5Y": 10200 },
+  "4H": { "1D": 6, "5D": 25, "1M": 90, "3M": 270, "1Y": 1080, "5Y": 5400 },
+  "1D": { "1D": 5, "5D": 10, "1M": 22, "3M": 66, "1Y": 252, "5Y": 1500 },
+};
+
 const API = process.env.REACT_APP_BACKEND_URL;
 
 const SIDE_CHIP = {
@@ -347,7 +425,47 @@ export default function LiquidityZonesPage() {
   const [scaleMode, setScaleMode] = useState("normal"); // normal | log | pct
   const [autoScale, setAutoScale] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDashboardFullscreen, setIsDashboardFullscreen] = useState(false);
+  const dashboardRef = useRef(null);
   const [utcNow, setUtcNow] = useState(() => new Date().toISOString().slice(11, 19));
+
+  // Sync browser native Fullscreen API with Dashboard Fullscreen state
+  useEffect(() => {
+    const onFsChange = () => {
+      if (!document.fullscreenElement) {
+        setIsDashboardFullscreen(false);
+      } else if (document.fullscreenElement === dashboardRef.current) {
+        setIsDashboardFullscreen(true);
+      }
+    };
+    const onEsc = (e) => {
+      if (e.key === "Escape") {
+        if (isFullscreen) setIsFullscreen(false);
+        else if (isDashboardFullscreen && !document.fullscreenElement) setIsDashboardFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFsChange);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [isFullscreen, isDashboardFullscreen]);
+
+  const toggleDashboardFullscreen = useCallback(async () => {
+    const next = !isDashboardFullscreen;
+    setIsFullscreen(false);
+    setIsDashboardFullscreen(next);
+    try {
+      if (next && dashboardRef.current?.requestFullscreen) {
+        await dashboardRef.current.requestFullscreen();
+      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Fallback CSS full-viewport mode remains active automatically
+    }
+  }, [isDashboardFullscreen]);
 
   // Bar Replay State
   const [isPickingReplay, setIsPickingReplay] = useState(false);
@@ -460,63 +578,125 @@ export default function LiquidityZonesPage() {
     showIctKillzones: true,
   });
 
-  // Local Historical Datasets cache (NIFTY 50, Gold XAU/USD, Silver XAG/USD, BTC/USD, ETH/USD)
-  const [localDatasets, setLocalDatasets] = useState({});
+  // Multi-Year Chunked Historical Datasets cache (NIFTY 50, XAU/USD, XAG/USD, BTC/USD, ETH/USD)
+  const [historyManifest, setHistoryManifest] = useState(null);
+  const [activeHistory, setActiveHistory] = useState(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const historyCacheRef = useRef(new Map());
   const [niftyFullData, setNiftyFullData] = useState(null);
   const [liveBars, setLiveBars] = useState(null);
   const [feedState, setFeedState] = useState("loading");
 
-  // Load all local real historical datasets using relative path (works locally & on GitHub Pages)
+  const effectiveIndConfig = useMemo(
+    () => (symbol === "NIFTY 50" ? { ...indConfig, showVolume: false } : indConfig),
+    [indConfig, symbol]
+  );
+
+  // Load history manifest and ICT intelligence data once on mount
   useEffect(() => {
     const base = `${process.env.PUBLIC_URL || "."}/data`;
-
-    fetch(`${base}/nifty50_full_data.json`)
+    fetch(`${base}/history/manifest.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) => {
-        setNiftyFullData(d);
-        setLocalDatasets((prev) => ({ ...prev, "NIFTY 50": d }));
-      })
-      .catch((err) => console.log("NIFTY 50 data fetch:", err));
-
-    fetch(`${base}/xau_full_data.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) =>
-        setLocalDatasets((prev) => ({
-          ...prev,
-          "XAU/USD": d,
-          XAUUSD: d,
-          GOLD: d,
-        }))
-      )
-      .catch((err) => console.log("Gold XAU data fetch:", err));
-
-    fetch(`${base}/xag_full_data.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) =>
-        setLocalDatasets((prev) => ({
-          ...prev,
-          "XAG/USD": d,
-          XAGUSD: d,
-          SILVER: d,
-        }))
-      )
-      .catch((err) => console.log("Silver XAG data fetch:", err));
-
-    fetch(`${base}/btc_full_data.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) => setLocalDatasets((prev) => ({ ...prev, "BTC/USD": d, BTCUSDT: d })))
-      .catch((err) => console.log("BTC data fetch:", err));
-
-    fetch(`${base}/eth_full_data.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-      .then((d) => setLocalDatasets((prev) => ({ ...prev, "ETH/USD": d, ETHUSDT: d })))
-      .catch((err) => console.log("ETH data fetch:", err));
+      .then((m) => setHistoryManifest(m))
+      .catch((err) => console.log("History manifest fetch:", err));
 
     fetch(`${base}/ict_intelligence_data.json`)
       .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
       .then((d) => setIctData(d))
       .catch((err) => console.log("ICT intelligence data fetch:", err));
   }, []);
+
+  // Lazy-load downloadable NIFTY JSON package only when Historical Data modal opens
+  useEffect(() => {
+    if (!histModalOpen || niftyFullData) return;
+    const base = `${process.env.PUBLIC_URL || "."}/data`;
+    fetch(`${base}/nifty50_full_data.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => setNiftyFullData(d))
+      .catch((err) => console.log("NIFTY download package fetch:", err));
+  }, [histModalOpen, niftyFullData]);
+
+  // Lazy-load 5-year chunked historical dataset for the selected instrument + timeframe
+  useEffect(() => {
+    const historyKey = HISTORY_KEY_MAP[symbol];
+    if (!historyKey) return;
+    if (!historyManifest) {
+      setFeedState("loading");
+      return;
+    }
+
+    const instMeta = historyManifest[historyKey];
+    const resolvedTf = instMeta?.timeframes?.[tf]
+      ? tf
+      : instMeta?.timeframes?.["15m"]
+      ? "15m"
+      : "1D";
+    const tfMeta = instMeta?.timeframes?.[resolvedTf];
+    if (!tfMeta?.files?.length) return;
+
+    const cacheKey = `${historyKey}|${resolvedTf}`;
+    const cached = historyCacheRef.current.get(cacheKey);
+    if (cached) {
+      setActiveHistory({ historyKey, tf: resolvedTf, candles: cached, meta: tfMeta });
+      setHistoryLoading(false);
+      setFeedState("live");
+      return;
+    }
+
+    let dead = false;
+    setHistoryLoading(true);
+    setFeedState("loading");
+    const base = `${process.env.PUBLIC_URL || "."}/data/history`;
+
+    Promise.all(
+      tfMeta.files.map((filePath) =>
+        fetch(`${base}/${filePath}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      )
+    )
+      .then((chunks) => {
+        if (dead) return;
+        const hasVol = instMeta.hasVolume !== false && historyKey !== "NIFTY 50";
+        const candles = [];
+        let prevTime = null;
+        for (let cIdx = 0; cIdx < chunks.length; cIdx++) {
+          const rows = chunks[cIdx];
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            const t = r[0];
+            if (t == null || t === prevTime) continue;
+            if (typeof t === "number" && typeof prevTime === "number" && t <= prevTime) continue;
+            prevTime = t;
+            candles.push({
+              time: t,
+              open: r[1],
+              high: r[2],
+              low: r[3],
+              close: r[4],
+              volume: hasVol ? r[5] || 0 : 0,
+            });
+          }
+        }
+        // Keep up to 6 TF chunks in LRU cache to bound browser memory
+        if (historyCacheRef.current.size >= 6) {
+          const oldestKey = historyCacheRef.current.keys().next().value;
+          if (oldestKey) historyCacheRef.current.delete(oldestKey);
+        }
+        historyCacheRef.current.set(cacheKey, candles);
+        setActiveHistory({ historyKey, tf: resolvedTf, candles, meta: tfMeta });
+        setHistoryLoading(false);
+        setFeedState("live");
+      })
+      .catch((err) => {
+        if (!dead) {
+          console.log(`History chunk fetch failed (${cacheKey}):`, err);
+          setHistoryLoading(false);
+        }
+      });
+
+    return () => {
+      dead = true;
+    };
+  }, [symbol, tf, historyManifest]);
 
   // Indicator delete helper
   const handleDeleteIndicator = useCallback((key) => {
@@ -584,125 +764,36 @@ export default function LiquidityZonesPage() {
     return () => { dead = true; clearInterval(id); };
   }, [symbol, tf]);
 
-  // Unified Market Data with All Indicators
-  const data = useMemo(() => {
-    const localData = localDatasets[symbol] || (symbol === "NIFTY 50" ? niftyFullData : null);
-    if (localData) {
-      const resolvedTf = localData[tf] ? tf : localData["15m"] ? "15m" : "1D";
-      const rawBars = localData[resolvedTf] || [];
-      const isDaily = resolvedTf === "1D";
-      const isNifty = symbol === "NIFTY 50";
-
-      // Pair candle + raw row before sorting/deduplicating so indicators always match exact timestamps
-      const pairs = [];
-      const seenTimes = new Set();
-
-      rawBars.forEach((b) => {
-        let tVal;
-        if (isDaily && typeof b.time === "string" && b.time.length >= 10) {
-          tVal = b.time.slice(0, 10);
-        } else {
-          let cleanStr = String(b.time).replace(" ", "T");
-          if (!isNifty && !cleanStr.endsWith("Z") && !cleanStr.includes("+")) {
-            cleanStr += "Z";
-          }
-          tVal = Math.floor(new Date(cleanStr).getTime() / 1000);
-          if (isNaN(tVal)) tVal = Math.floor(new Date(b.time).getTime() / 1000);
-        }
-        if (!tVal || isNaN(b.close) || seenTimes.has(tVal)) return;
-        seenTimes.add(tVal);
-        pairs.push({
-          raw: b,
-          candle: {
-            time: tVal,
-            open: b.open,
-            high: b.high,
-            low: b.low,
-            close: b.close,
-            volume: b.volume || 0,
-            atr: b.atr,
-            brc: b.brc,
-            relRange: b.rel_rng,
-            rawTime: b.time,
-          },
-        });
-      });
-
-      pairs.sort((a, b) =>
-        typeof a.candle.time === "number"
-          ? a.candle.time - b.candle.time
-          : a.candle.time.localeCompare(b.candle.time)
-      );
-
-      const validCandles = pairs.map((p) => p.candle);
-      const ema9 = pairs.map((p) => ({ time: p.candle.time, value: p.raw.ema9 })).filter((d) => d.value != null);
-      const ema21 = pairs.map((p) => ({ time: p.candle.time, value: p.raw.ema21 })).filter((d) => d.value != null);
-      const ema58 = pairs.map((p) => ({ time: p.candle.time, value: p.raw.ema58 })).filter((d) => d.value != null);
-      const sma50 = calculateSMA(validCandles, 50);
-      const sma200 = calculateSMA(validCandles, 200);
-      const vwapSeries = calculateVWAP(validCandles);
-      const macdData = calculateMACD(validCandles);
-
-      const bb = {
-        basis: pairs.map((p) => ({ time: p.candle.time, value: p.raw.bb_basis })).filter((d) => d.value != null),
-        u25: pairs.map((p) => ({ time: p.candle.time, value: p.raw.bb_u25 })).filter((d) => d.value != null),
-        l25: pairs.map((p) => ({ time: p.candle.time, value: p.raw.bb_l25 })).filter((d) => d.value != null),
-        u30: pairs.map((p) => ({ time: p.candle.time, value: p.raw.bb_u30 })).filter((d) => d.value != null),
-        l30: pairs.map((p) => ({ time: p.candle.time, value: p.raw.bb_l30 })).filter((d) => d.value != null),
-      };
-
-      const rsiSeries = pairs.map((p) => ({ time: p.candle.time, value: p.raw.rsi })).filter((d) => d.value != null);
-      const wprSeries = pairs.map((p) => ({ time: p.candle.time, value: p.raw.wpr })).filter((d) => d.value != null);
-
-      const lastRaw = pairs[pairs.length - 1]?.raw || {};
-      const pivots = {
-        classic: {
-          P: lastRaw.p_c,
-          R1: lastRaw.cr1,
-          S1: lastRaw.cs1,
-          R2: lastRaw.cr2,
-          S2: lastRaw.cs2,
-          R3: lastRaw.cr3,
-          S3: lastRaw.cs3,
-        },
-        fibonacci: {
-          P: lastRaw.p_f,
-          R1: lastRaw.fr1,
-          S1: lastRaw.fs1,
-          R2: lastRaw.fr2,
-          S2: lastRaw.fs2,
-        },
-      };
-
-      const { zones, sweeps, stats } = detectLiquidity(validCandles);
+  // Base Market Candles & Liquidity Detection (fast even on 500k+ 1m candles)
+  const baseData = useMemo(() => {
+    const historyKey = HISTORY_KEY_MAP[symbol];
+    if (historyKey && activeHistory && activeHistory.historyKey === historyKey && activeHistory.candles?.length) {
+      const candles = activeHistory.candles;
+      const { zones, sweeps, stats } = detectLiquidity(candles);
+      const pivots = computeLastCompletedDayPivots(candles);
+      const tailSlice = candles.slice(-100);
+      const tailAtr = tailSlice.length > 15 ? calculateATR(tailSlice, 14) : EMPTY_ARR;
+      const latestAtr = tailAtr[tailAtr.length - 1]?.value || 55.0;
 
       return {
         symbol,
-        timeframe: resolvedTf,
+        timeframe: activeHistory.tf,
         requestedTf: tf,
         isOriginal: true,
-        candles: validCandles,
-        lastPrice: validCandles[validCandles.length - 1]?.close || 0,
+        historyMeta: activeHistory.meta,
+        candles,
+        lastPrice: candles[candles.length - 1]?.close || 0,
+        latestAtr,
         zones,
         sweeps,
         stats,
-        ema9,
-        ema21,
-        ema58,
-        sma50,
-        sma200,
-        vwapSeries,
-        macdData,
-        bb,
-        rsiSeries,
-        wprSeries,
         pivots,
       };
     }
 
-    // 2. If live market data or simulated market data is used
+    // Live API feed or simulated engine for other symbols (or brief placeholder while chunk loads)
     let base;
-    if (liveBars) {
+    if (!historyKey && liveBars) {
       const { zones, sweeps, stats } = detectLiquidity(liveBars.candles);
       base = {
         symbol,
@@ -718,30 +809,78 @@ export default function LiquidityZonesPage() {
     }
 
     const candles = base.candles;
-    const ema9 = calculateEMA(candles, 9);
-    const ema21 = calculateEMA(candles, 21);
-    const ema58 = calculateEMA(candles, 58);
-    const sma50 = calculateSMA(candles, 50);
-    const sma200 = calculateSMA(candles, 200);
-    const vwapSeries = calculateVWAP(candles);
-    const macdData = calculateMACD(candles);
-    const bb = calculateBollingerBands(candles, 20);
-    const rsiSeries = calculateRSI(candles, 14);
-    const wprSeries = calculateWilliamsR(candles, 14);
-    const atr = calculateATR(candles, 14);
-
-    const atrMap = {};
-    atr.forEach((a) => { atrMap[a.time] = a.value; });
-    const enrichedCandles = classifyBRCCandles(candles, atrMap);
-
     const high20 = Math.max(...candles.slice(-20).map((c) => c.high));
     const low20 = Math.min(...candles.slice(-20).map((c) => c.low));
     const closeLast = candles[candles.length - 1].close;
     const pivots = calculateRegionPivots(high20, low20, closeLast);
+    const tailAtr = calculateATR(candles.slice(-100), 14);
+    const latestAtr = tailAtr[tailAtr.length - 1]?.value || 55.0;
 
     return {
       ...base,
       isOriginal: false,
+      latestAtr,
+      pivots,
+    };
+  }, [symbol, tf, activeHistory, liveBars]);
+
+  // Lazy Indicator Calculations (computed only when enabled, keeping multi-year 1m/5m charts instantaneous)
+  const ema9 = useMemo(
+    () => (effectiveIndConfig.showEma9 ? calculateEMA(baseData.candles, 9) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showEma9]
+  );
+  const ema21 = useMemo(
+    () => (effectiveIndConfig.showEma21 ? calculateEMA(baseData.candles, 21) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showEma21]
+  );
+  const ema58 = useMemo(
+    () => (effectiveIndConfig.showEma58 ? calculateEMA(baseData.candles, 58) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showEma58]
+  );
+  const sma50 = useMemo(
+    () => (effectiveIndConfig.showSma50 ? calculateSMA(baseData.candles, 50) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showSma50]
+  );
+  const sma200 = useMemo(
+    () => (effectiveIndConfig.showSma200 ? calculateSMA(baseData.candles, 200) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showSma200]
+  );
+  const vwapSeries = useMemo(
+    () => (effectiveIndConfig.showVwap ? calculateVWAP(baseData.candles) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showVwap]
+  );
+  const bb = useMemo(
+    () =>
+      effectiveIndConfig.showBb25 || effectiveIndConfig.showBb30
+        ? calculateBollingerBands(baseData.candles, 20)
+        : EMPTY_BB,
+    [baseData.candles, effectiveIndConfig.showBb25, effectiveIndConfig.showBb30]
+  );
+  const rsiSeries = useMemo(
+    () => (effectiveIndConfig.showRsiPane ? calculateRSI(baseData.candles, 14) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showRsiPane]
+  );
+  const wprSeries = useMemo(
+    () => (effectiveIndConfig.showWprPane ? calculateWilliamsR(baseData.candles, 14) : EMPTY_ARR),
+    [baseData.candles, effectiveIndConfig.showWprPane]
+  );
+  const macdData = useMemo(
+    () => (effectiveIndConfig.showMacdPane ? calculateMACD(baseData.candles) : undefined),
+    [baseData.candles, effectiveIndConfig.showMacdPane]
+  );
+  const enrichedCandles = useMemo(() => {
+    if (!effectiveIndConfig.showBrcBars && !effectiveIndConfig.showBrcLabels) {
+      return baseData.candles;
+    }
+    const atr = calculateATR(baseData.candles, 14);
+    const atrMap = {};
+    for (let i = 0; i < atr.length; i++) atrMap[atr[i].time] = atr[i].value;
+    return classifyBRCCandles(baseData.candles, atrMap);
+  }, [baseData.candles, effectiveIndConfig.showBrcBars, effectiveIndConfig.showBrcLabels]);
+
+  const data = useMemo(
+    () => ({
+      ...baseData,
       candles: enrichedCandles,
       ema9,
       ema21,
@@ -753,9 +892,9 @@ export default function LiquidityZonesPage() {
       bb,
       rsiSeries,
       wprSeries,
-      pivots,
-    };
-  }, [symbol, tf, niftyFullData, localDatasets, liveBars]);
+    }),
+    [baseData, enrichedCandles, ema9, ema21, ema58, sma50, sma200, vwapSeries, macdData, bb, rsiSeries, wprSeries]
+  );
 
   // Reset Bar Replay when symbol or timeframe changes
   useEffect(() => {
@@ -790,8 +929,8 @@ export default function LiquidityZonesPage() {
     if (replayIndex == null || !data?.candles || data.candles.length === 0) return data;
     const end = Math.max(10, Math.min(data.candles.length, replayIndex + 1));
     const slicedCandles = data.candles.slice(0, end);
-    const allowedTimes = new Set(slicedCandles.map((c) => c.time));
-    const filterArr = (arr) => (arr ? arr.filter((item) => allowedTimes.has(item.time)) : []);
+    const lastTime = slicedCandles[slicedCandles.length - 1]?.time;
+    const filterArr = (arr) => (arr && lastTime != null ? sliceUpToTime(arr, lastTime) : EMPTY_ARR);
 
     const { zones, sweeps, stats } = detectLiquidity(slicedCandles);
     return {
@@ -837,10 +976,24 @@ export default function LiquidityZonesPage() {
   }, [symbol, tf]);
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-[#06080C] text-slate-200" data-testid="liquidity-page">
-      <Header />
-      <main className="pt-[72px]">
-        <div className="mx-auto max-w-[1540px] px-4 py-8 sm:px-6 lg:px-8">
+    <div
+      ref={dashboardRef}
+      className={
+        isDashboardFullscreen
+          ? "fixed inset-0 z-[75] overflow-y-auto bg-[#06080C] text-slate-200"
+          : "min-h-screen overflow-x-clip bg-[#06080C] text-slate-200"
+      }
+      data-testid="liquidity-page"
+    >
+      {!isDashboardFullscreen && <Header />}
+      <main className={isDashboardFullscreen ? "pt-2 pb-6" : "pt-[72px]"}>
+        <div
+          className={
+            isDashboardFullscreen
+              ? "w-full max-w-none px-3 py-2 sm:px-5"
+              : "mx-auto max-w-[1540px] px-4 py-8 sm:px-6 lg:px-8"
+          }
+        >
           {/* Top Banner / Title */}
           <Reveal>
             <div className="flex flex-wrap items-end justify-between gap-4">
@@ -853,15 +1006,34 @@ export default function LiquidityZonesPage() {
                     v2.4
                   </span>
                 </div>
-                <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
-                  Liquidity Zones & Quantitative Visualizer
-                </h1>
-                <p className="mt-1.5 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-400">
-                  Buy-side and sell-side pools, sweep events, NIFTY 50 historical datasets, Charles Dow Theory blocks,
-                  Williams %R, BRC volatility expansion, Bollinger Bands & Interactive Drawing Tools.
-                </p>
+                {!isDashboardFullscreen && (
+                  <>
+                    <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                      Liquidity Zones & Quantitative Visualizer
+                    </h1>
+                    <p className="mt-1.5 max-w-2xl text-xs sm:text-sm leading-relaxed text-slate-400">
+                      Buy-side and sell-side pools, sweep events, 5-year multi-asset datasets (NIFTY 50, Gold, Silver, BTC, ETH),
+                      synced RSI & Williams %R oscillators, BRC volatility expansion & Interactive Drawing Tools.
+                    </p>
+                  </>
+                )}
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                {/* Dashboard Fullscreen Toggle Button */}
+                <button
+                  data-testid="dashboard-fullscreen-btn"
+                  onClick={toggleDashboardFullscreen}
+                  title={isDashboardFullscreen ? "Exit Dashboard Fullscreen (Esc)" : "Expand Full Dashboard Fullscreen"}
+                  aria-pressed={isDashboardFullscreen}
+                  className={`flex items-center gap-2 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition-all shadow-lg ${
+                    isDashboardFullscreen
+                      ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 shadow-cyan-500/15"
+                      : "border-white/15 bg-[#0B0F17] text-slate-200 hover:border-amber-500/50 hover:text-amber-300"
+                  }`}
+                >
+                  {isDashboardFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                  {isDashboardFullscreen ? "Exit Dashboard Fullscreen" : "Dashboard Fullscreen"}
+                </button>
                 {/* Historical Data Download Trigger Button */}
                 <button
                   data-testid="historical-data-download-button"
@@ -1072,17 +1244,20 @@ export default function LiquidityZonesPage() {
                   <span className={`h-1.5 w-1.5 rounded-full ${indConfig.showIctKillzones ? "bg-cyan-400" : "bg-slate-600"}`} />
                   ICT Killzones
                 </button>
-                <button
-                  onClick={() => setIndConfig((c) => ({ ...c, showVolume: !c.showVolume }))}
-                  className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
-                    indConfig.showVolume
-                      ? "border-slate-400/40 bg-slate-500/15 text-slate-200"
-                      : "border-white/10 text-slate-500 hover:text-slate-300"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${indConfig.showVolume ? "bg-slate-300" : "bg-slate-600"}`} />
-                  Volume
-                </button>
+                {symbol !== "NIFTY 50" && (
+                  <button
+                    data-testid="toggle-volume-chip"
+                    onClick={() => setIndConfig((c) => ({ ...c, showVolume: !c.showVolume }))}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
+                      indConfig.showVolume
+                        ? "border-slate-400/40 bg-slate-500/15 text-slate-200"
+                        : "border-white/10 text-slate-500 hover:text-slate-300"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${indConfig.showVolume ? "bg-slate-300" : "bg-slate-600"}`} />
+                    Volume
+                  </button>
+                )}
                 <button
                   onClick={() => setIndConfig((c) => ({ ...c, showVwap: !c.showVwap }))}
                   className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider transition-all ${
@@ -1178,11 +1353,24 @@ export default function LiquidityZonesPage() {
                   <button
                     data-testid="chart-fullscreen"
                     onClick={() => setIsFullscreen((f) => !f)}
-                    title={isFullscreen ? "Exit Fullscreen" : "Fullscreen Chart"}
+                    title={isFullscreen ? "Exit Chart Fullscreen" : "Chart Only Fullscreen"}
                     className="flex items-center gap-1 rounded-full border border-white/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-amber-500/40 hover:text-amber-300"
                   >
                     {isFullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-                    {isFullscreen ? "Exit" : "Full"}
+                    {isFullscreen ? "Exit" : "Chart Full"}
+                  </button>
+                  <button
+                    data-testid="toolbar-dashboard-fullscreen-btn"
+                    onClick={toggleDashboardFullscreen}
+                    title={isDashboardFullscreen ? "Exit Dashboard Fullscreen" : "Full Dashboard Fullscreen"}
+                    className={`flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
+                      isDashboardFullscreen
+                        ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:border-cyan-400"
+                        : "border-white/10 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300"
+                    }`}
+                  >
+                    {isDashboardFullscreen ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+                    {isDashboardFullscreen ? "Exit Dash" : "Dash Full"}
                   </button>
                 </div>
               </div>
@@ -1216,13 +1404,74 @@ export default function LiquidityZonesPage() {
                       {data.isOriginal
                         ? symbol === "NIFTY 50"
                           ? "Original 5-Year NSE Feed"
-                          : "Original Historical Feed"
+                          : "Original Multi-Year Historical Feed"
                         : feedState === "simulated"
                         ? "Simulated feed"
                         : "Live feed"}
                     </span>
+                    {data.historyMeta && (
+                      <span
+                        data-testid="history-span-badge"
+                        className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[9.5px] text-emerald-300"
+                      >
+                        {data.historyMeta.bars.toLocaleString()} bars · {data.historyMeta.from} → {data.historyMeta.to}
+                      </span>
+                    )}
+                    {historyLoading && (
+                      <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[9.5px] text-amber-300 animate-pulse">
+                        Loading {tf} history...
+                      </span>
+                    )}
 
-                    <div className="ml-auto flex items-center gap-3 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
+                    <div className="ml-auto flex flex-wrap items-center gap-2 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-500">
+                      {isFullscreen && (
+                        <div className="flex flex-wrap items-center gap-1 mr-1">
+                          {ORIGINAL_QUICK_ASSETS.map((item) => (
+                            <button
+                              key={item.symbol}
+                              onClick={() => setSymbol(item.symbol)}
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                                symbol === item.symbol
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : "text-slate-400 hover:bg-white/10 hover:text-white"
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          ))}
+                          <span className="mx-1 text-slate-700">|</span>
+                          {TIMEFRAMES.map((t) => (
+                            <button
+                              key={t}
+                              onClick={() => setTf(t)}
+                              className={`rounded px-1.5 py-0.5 text-[10px] transition-colors ${
+                                tf === t
+                                  ? "bg-amber-500/20 text-amber-300"
+                                  : "text-slate-400 hover:text-white"
+                              }`}
+                            >
+                              {t}
+                            </button>
+                          ))}
+                          <span className="mx-1 text-slate-700">|</span>
+                          <button
+                            onClick={() => setIndConfig((c) => ({ ...c, showRsiPane: !c.showRsiPane }))}
+                            className={`rounded px-1.5 py-0.5 text-[10px] ${
+                              indConfig.showRsiPane ? "bg-indigo-500/20 text-indigo-300" : "text-slate-400 hover:text-white"
+                            }`}
+                          >
+                            RSI
+                          </button>
+                          <button
+                            onClick={() => setIndConfig((c) => ({ ...c, showWprPane: !c.showWprPane }))}
+                            className={`rounded px-1.5 py-0.5 text-[10px] ${
+                              indConfig.showWprPane ? "bg-sky-500/20 text-sky-300" : "text-slate-400 hover:text-white"
+                            }`}
+                          >
+                            W%R
+                          </button>
+                        </div>
+                      )}
                       <span className="flex items-center gap-1">
                         <span className="h-2 w-2 rounded-sm bg-amber-500/70" /> BSL
                       </span>
@@ -1274,7 +1523,11 @@ export default function LiquidityZonesPage() {
                       {/* Primary Price Chart Pane */}
                       <div
                         className={`relative w-full ${
-                          isFullscreen ? "flex-1 min-h-[260px]" : "h-[430px] sm:h-[490px] lg:h-[530px]"
+                          isFullscreen
+                            ? "flex-1 min-h-[260px]"
+                            : isDashboardFullscreen
+                            ? "h-[500px] sm:h-[580px] lg:h-[630px]"
+                            : "h-[430px] sm:h-[490px] lg:h-[530px]"
                         }`}
                       >
                         <LiquidityChart
@@ -1285,7 +1538,7 @@ export default function LiquidityZonesPage() {
                           selectedZone={selected}
                           onSelectZone={setSelected}
                           apiRef={chartApi}
-                          indConfig={indConfig}
+                          indConfig={effectiveIndConfig}
                           chartType={chartType}
                           scaleMode={scaleMode}
                           autoScale={autoScale}
@@ -1374,22 +1627,20 @@ export default function LiquidityZonesPage() {
                       {/* TradingView Bottom Status, Date Range Presets & Scale Controls Bar */}
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] bg-[#080B12] px-3 py-1.5 font-mono text-[10px] text-slate-400">
                         <div className="flex items-center gap-1">
-                          {[
-                            { label: "1D", bars: 32 },
-                            { label: "5D", bars: 120 },
-                            { label: "1M", bars: 320 },
-                            { label: "3M", bars: 640 },
-                            { label: "1Y", bars: 1000 },
-                            { label: "ALL", bars: null },
-                          ].map((r) => (
-                            <button
-                              key={r.label}
-                              onClick={() => chartApi.current?.setVisibleBars?.(r.bars)}
-                              className="rounded px-1.5 py-0.5 text-slate-400 hover:bg-white/10 hover:text-amber-300 transition-colors"
-                            >
-                              {r.label}
-                            </button>
-                          ))}
+                          {["1D", "5D", "1M", "3M", "1Y", "5Y", "ALL"].map((label) => {
+                            const presetBars =
+                              label === "ALL" ? null : TF_BARS_PRESETS[data.timeframe]?.[label] ?? null;
+                            return (
+                              <button
+                                key={label}
+                                data-testid={`range-preset-${label.toLowerCase()}`}
+                                onClick={() => chartApi.current?.setVisibleBars?.(presetBars)}
+                                className="rounded px-1.5 py-0.5 text-slate-400 hover:bg-white/10 hover:text-amber-300 transition-colors"
+                              >
+                                {label}
+                              </button>
+                            );
+                          })}
                           <button
                             onClick={() => chartApi.current?.scrollToLatest?.()}
                             title="Jump to Latest Bar"
@@ -1463,7 +1714,7 @@ export default function LiquidityZonesPage() {
                 <IctAiIntelligencePanel
                   symbol={symbol}
                   currentPrice={displayData.lastPrice}
-                  atr={displayData.candles?.[displayData.candles.length - 1]?.atr || 55.0}
+                  atr={displayData.latestAtr || displayData.candles?.[displayData.candles.length - 1]?.atr || 55.0}
                   checklistData={ictData?.checklists || {}}
                   predictionData={ictData?.predictions || {}}
                   onOpenChecklist={() => setChecklistModalOpen(true)}
@@ -1490,7 +1741,7 @@ export default function LiquidityZonesPage() {
           </p>
         </div>
       </main>
-      <Footer />
+      {!isDashboardFullscreen && <Footer />}
 
       {/* Instrument Selector Modal */}
       <InstrumentSelector
@@ -1512,7 +1763,8 @@ export default function LiquidityZonesPage() {
       <IndicatorLibraryModal
         open={indModalOpen}
         onClose={() => setIndModalOpen(false)}
-        config={indConfig}
+        symbol={symbol}
+        config={effectiveIndConfig}
         onChangeConfig={setIndConfig}
         onClearAll={handleClearAllIndicators}
         onResetDefaults={() =>
@@ -1523,7 +1775,7 @@ export default function LiquidityZonesPage() {
             showSma50: false,
             showSma200: false,
             showVwap: false,
-            showVolume: true,
+            showVolume: symbol !== "NIFTY 50",
             showBb25: false,
             showBb30: false,
             showBrcBars: false,

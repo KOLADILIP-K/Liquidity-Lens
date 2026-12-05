@@ -139,7 +139,7 @@ export const IndicatorLegendOverlay = ({
     });
   }
 
-  if (indConfig.showVolume) {
+  if (indConfig.showVolume && data?.symbol !== "NIFTY 50") {
     activeItems.push({
       key: "showVolume",
       label: "Volume",
