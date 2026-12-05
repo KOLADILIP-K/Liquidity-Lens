@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   RotateCcw,
+  Crosshair,
   Layers,
   Radio,
   BarChart3,
