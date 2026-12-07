@@ -120,23 +120,38 @@ async function sendVerificationOtpEmail({ to, name, code, purpose = "signup" }) 
   return sendResendEmail({ to, subject, html, text });
 }
 
-async function sendWelcomeEmail({ to, name }) {
+async function sendWelcomeEmail({ to, name, loginCount = 1 }) {
+  const displayName = escapeHtml(name || "Trader");
+  const greeting =
+    loginCount <= 1
+      ? "Thank you for logging in to LiquidityLens — we're thrilled to have you here!"
+      : `Welcome back to LiquidityLens — thank you for logging in (session #${loginCount})!`;
+
   const html = buildEmailLayout({
-    badge: "Account Verified",
-    title: "Welcome to LiquidityLens",
-    subtitle: `Your account (${to}) is active and ready.`,
+    badge: "Warm Welcome",
+    title: `Thanks for logging in, ${name || "Trader"}!`,
+    subtitle: greeting,
     bodyHtml: `
-      <p style="margin:0 0 14px;font-size:14px;line-height:1.6;color:#cbd5e1;">
-        Hi ${escapeHtml(name || "Trader")}, your email has been verified. You can now sign in to access your Liquidity Zones terminal, synchronized RSI &amp; Williams %R oscillators, and 5-year multi-market historical feeds.
-      </p>
+      <div style="font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#34d399;font-weight:700;margin-bottom:10px;">
+        Features to Explore
+      </div>
+      <ul style="margin:0 0 20px;padding-left:18px;font-size:13.5px;line-height:1.75;color:#cbd5e1;">
+        <li><strong style="color:#fbbf24;">5-Year Multi-Market Charts:</strong> Inspect NIFTY 50, Gold (XAU/USD), Silver (XAG/USD), BTC/USD, and ETH/USD across 1m to 1D timeframes.</li>
+        <li><strong style="color:#fbbf24;">Liquidity Pools &amp; Sweep Detection:</strong> Spot Buy-Side (BSL) and Sell-Side (SSL) clusters, stop-hunt sweeps, and ICT Killzones.</li>
+        <li><strong style="color:#fbbf24;">Synchronized Oscillators &amp; Tools:</strong> Align RSI (14), Williams %R, MACD, EMAs/SMAs, VWAP, Bollinger Bands, BRC Bars, Bar Replay, and drawing tools.</li>
+        <li><strong style="color:#fbbf24;">AI Stop-Hunt Intelligence &amp; Fullscreen Dashboard:</strong> Review probability readouts and expand the entire dashboard edge-to-edge.</li>
+      </ul>
+      <a href="https://koladilip-k.github.io/Liquidity-Lens/#/liquidity-zones" style="display:inline-block;padding:11px 20px;background:#f59e0b;color:#06080C;font-weight:700;font-size:13px;text-decoration:none;border-radius:10px;">
+        Open Liquidity Zones Terminal &rarr;
+      </a>
     `,
   });
 
   return sendResendEmail({
     to,
-    subject: "Welcome to LiquidityLens — Account Verified",
+    subject: `Thanks for logging in to LiquidityLens, ${name || "Trader"}!`,
     html,
-    text: `Hi ${name || "Trader"}, your LiquidityLens account (${to}) is verified and active.`,
+    text: `Thanks for logging in, ${name || "Trader"}! ${greeting} Explore 5-year charts, BSL/SSL pools, synchronized RSI & Williams %R, AI Stop-Hunt Intelligence, and Fullscreen Dashboard at https://koladilip-k.github.io/Liquidity-Lens/#/liquidity-zones`,
   });
 }
 

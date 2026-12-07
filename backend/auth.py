@@ -225,21 +225,8 @@ async def send_resend_email(to: str, subject: str, html: str, text: str) -> dict
         return {"sent": False, "configured": True, "provider": "resend", "error": str(exc)}
 
 
-async def send_transactional_email(to: str, subject: str, html: str, text: str) -> dict:
-    """Use Gmail SMTP when configured (delivers to all recipients without custom domain), with Resend fallback."""
-    if _get_smtp_password():
-        smtp_res = await send_smtp_email(to, subject, html, text)
-        if smtp_res.get("sent"):
-            return smtp_res
-        if os.environ.get("RESEND_API_KEY"):
-            resend_res = await send_resend_email(to, subject, html, text)
-            if resend_res.get("sent"):
-                return resend_res
-        return smtp_res
-    return await send_resend_email(to, subject, html, text)
-
-
-async def send_verification_otp_email(to: str, name: str, code: str, purpose: str = "signup") -> dict:
+async def send_otp_email_via_smtp(to: str, name: str, code: str, purpose: str = "signup") -> dict:
+    """Send 6-digit OTP via Gmail SMTP (slhuntt@gmail.com) for signup/login verification, with Resend fallback if SMTP is not set."""
     is_login = purpose == "login"
     subject = f"Your LiquidityLens Sign-In Code: {code}" if is_login else f"Verify your LiquidityLens account ({code})"
     html = (
@@ -250,8 +237,71 @@ async def send_verification_otp_email(to: str, name: str, code: str, purpose: st
         f"<div style='font-size:30px;font-family:monospace;letter-spacing:8px;color:#fbbf24;font-weight:700;padding:16px 20px;background:#0B1018;border:1px solid rgba(245,158,11,0.35);border-radius:10px;display:inline-block'>{code}</div>"
         f"<p style='color:#94a3b8;font-size:12px;margin-top:16px'>This code expires in 15 minutes.</p></div>"
     )
-    text = f"Hello {name or 'Trader'}, your LiquidityLens code is {code}. Expires in 15 minutes."
-    return await send_transactional_email(to, subject, html, text)
+    text = f"Hello {name or 'Trader'}, your LiquidityLens verification code is {code}. Expires in 15 minutes."
+    if _get_smtp_password():
+        return await send_smtp_email(to, subject, html, text)
+    if os.environ.get("RESEND_API_KEY"):
+        return await send_resend_email(to, subject, html, text)
+    return {"sent": False, "configured": False, "error": "GMAIL_APP_PASSWORD is not configured for OTP delivery."}
+
+
+async def send_login_welcome_email(to: str, name: str, login_count: int = 1) -> dict:
+    """Send a warm thank-you & features-to-explore email after login using Resend (with SMTP fallback if configured)."""
+    display_name = (name or "Trader").strip()
+    subject = f"Thanks for logging in to LiquidityLens, {display_name}!"
+    greeting = (
+        "Thank you for logging in to LiquidityLens — we're thrilled to have you here!"
+        if login_count <= 1
+        else f"Welcome back to LiquidityLens — thank you for logging in (session #{login_count})!"
+    )
+    html = (
+        "<div style='margin:0;padding:28px 16px;background:#06080C;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#e2e8f0;'>"
+        "<div style='max-width:560px;margin:0 auto;background:#0B1018;border:1px solid rgba(255,255,255,0.1);border-radius:16px;overflow:hidden;'>"
+        "<div style='padding:24px 28px;border-bottom:1px solid rgba(255,255,255,0.08);'>"
+        "<div style='font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#f59e0b;font-weight:700;'>LiquidityLens · Warm Welcome</div>"
+        f"<h1 style='margin:8px 0 6px;font-size:22px;color:#ffffff;'>Thanks for logging in, {display_name}!</h1>"
+        f"<p style='margin:0;font-size:14px;line-height:1.6;color:#cbd5e1;'>{greeting} Here is a quick tour of the tools waiting for you inside the terminal:</p>"
+        "</div>"
+        "<div style='padding:22px 28px;'>"
+        "<div style='font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#34d399;font-weight:700;margin-bottom:12px;'>Features to Explore</div>"
+        "<ul style='margin:0;padding-left:18px;font-size:13.5px;line-height:1.75;color:#cbd5e1;'>"
+        "<li><strong style='color:#fbbf24;'>5-Year Multi-Market Charts:</strong> Inspect NIFTY 50, Gold (XAU/USD), Silver (XAG/USD), BTC/USD, and ETH/USD across 1m to 1D timeframes.</li>"
+        "<li><strong style='color:#fbbf24;'>Liquidity Pools &amp; Sweep Detection:</strong> Spot Buy-Side (BSL) and Sell-Side (SSL) clusters, stop-hunt sweeps, and ICT Killzones.</li>"
+        "<li><strong style='color:#fbbf24;'>Synchronized Oscillators &amp; Tools:</strong> Align RSI (14), Williams %R, MACD, EMAs/SMAs, VWAP, Bollinger Bands, BRC Bars, Bar Replay, and drawing tools.</li>"
+        "<li><strong style='color:#fbbf24;'>AI Stop-Hunt Intelligence &amp; Fullscreen Dashboard:</strong> Review probability readouts and expand the entire dashboard edge-to-edge.</li>"
+        "</ul>"
+        "<div style='margin-top:22px;'>"
+        "<a href='https://koladilip-k.github.io/Liquidity-Lens/#/liquidity-zones' style='display:inline-block;padding:11px 20px;background:#f59e0b;color:#06080C;font-weight:700;font-size:13px;text-decoration:none;border-radius:10px;'>Open Liquidity Zones Terminal &rarr;</a>"
+        "</div>"
+        "</div>"
+        "<div style='padding:14px 28px;border-top:1px solid rgba(255,255,255,0.06);font-size:11px;color:#64748b;'>"
+        "LiquidityLens · Institutional Liquidity &amp; Quantitative Visualizer"
+        "</div></div></div>"
+    )
+    text = (
+        f"Thanks for logging in, {display_name}!\n\n"
+        f"{greeting}\n\n"
+        "Features to explore in LiquidityLens:\n"
+        "- 5-Year Multi-Market Charts (NIFTY 50, Gold XAU/USD, Silver XAG/USD, BTC/USD, ETH/USD across 1m-1D)\n"
+        "- Liquidity Pools (BSL/SSL), Sweep Detection & ICT Killzones\n"
+        "- Synchronized RSI (14), Williams %R, MACD, EMAs/SMAs, VWAP, Bollinger Bands, Bar Replay & Drawing Tools\n"
+        "- AI Stop-Hunt Intelligence & Fullscreen Dashboard\n\n"
+        "Launch Terminal: https://koladilip-k.github.io/Liquidity-Lens/#/liquidity-zones"
+    )
+
+    # Use Resend strictly after login; fall back to SMTP only if Resend is restricted or unset
+    if os.environ.get("RESEND_API_KEY"):
+        resend_res = await send_resend_email(to, subject, html, text)
+        if resend_res.get("sent"):
+            return resend_res
+        if _get_smtp_password():
+            smtp_res = await send_smtp_email(to, subject, html, text)
+            if smtp_res.get("sent"):
+                return smtp_res
+        return resend_res
+    if _get_smtp_password():
+        return await send_smtp_email(to, subject, html, text)
+    return {"sent": False, "configured": False, "error": "RESEND_API_KEY is not configured."}
 
 
 class SignupRequest(BaseModel):
@@ -328,7 +378,7 @@ async def signup(payload: SignupRequest):
 
     admin_email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
     role = "admin" if admin_email and clean_email == admin_email else "user"
-    email_configured = _is_email_configured()
+    otp_ready = bool(_get_smtp_password())
     now_iso = datetime.now(timezone.utc).isoformat()
 
     user_doc = {
@@ -337,20 +387,21 @@ async def signup(payload: SignupRequest):
         "email": clean_email,
         "passwordHash": hash_password(payload.password),
         "role": role,
-        "emailVerified": not email_configured,
-        "loginCount": 0 if email_configured else 1,
+        "emailVerified": not otp_ready,
+        "loginCount": 0 if otp_ready else 1,
         "createdAt": now_iso,
-        "lastLoginAt": None if email_configured else now_iso,
+        "lastLoginAt": None if otp_ready else now_iso,
     }
     await _db.users.insert_one(dict(user_doc))
     clean_user = normalize_user(user_doc)
 
-    if not email_configured:
+    if not otp_ready:
         token = sign_token({"sub": clean_user["id"], "email": clean_user["email"], "role": clean_user["role"]})
+        welcome_res = await send_login_welcome_email(to=clean_user["email"], name=clean_user["name"], login_count=1)
         return {
             "requiresVerification": False,
-            "emailSent": False,
-            "notice": "Account registered in database. Configure GMAIL_APP_PASSWORD or RESEND_API_KEY to enable verification emails.",
+            "emailSent": bool(welcome_res.get("sent")),
+            "emailNotification": welcome_res,
             "token": token,
             "user": clean_user,
         }
@@ -368,12 +419,12 @@ async def signup(payload: SignupRequest):
             "createdAt": now_iso,
         }
     )
-    email_res = await send_verification_otp_email(clean_email, clean_user["name"], code, "signup")
+    otp_res = await send_otp_email_via_smtp(clean_email, clean_user["name"], code, "signup")
     return {
         "requiresVerification": True,
-        "emailSent": bool(email_res.get("sent")),
-        "emailId": email_res.get("id"),
-        "emailError": email_res.get("error"),
+        "emailSent": bool(otp_res.get("sent")),
+        "provider": otp_res.get("provider"),
+        "emailError": otp_res.get("error"),
         "user": clean_user,
     }
 
@@ -405,7 +456,6 @@ async def verify_otp(payload: VerifyOtpRequest):
         raise HTTPException(status_code=400, detail="Invalid verification code.")
 
     await _db.email_otps.delete_one({"id": otp_rec["id"]})
-    was_verified = bool(user.get("emailVerified", False))
     now_iso = datetime.now(timezone.utc).isoformat()
     await _db.users.update_one(
         {"id": user["id"]},
@@ -413,15 +463,23 @@ async def verify_otp(payload: VerifyOtpRequest):
     )
     updated = await _db.users.find_one({"id": user["id"]}, {"_id": 0})
     clean_user = normalize_user(updated)
-    if not was_verified and _is_email_configured():
-        await send_transactional_email(
-            clean_user["email"],
-            "Welcome to LiquidityLens — Account Verified",
-            f"<div style='background:#06080C;color:#e2e8f0;padding:28px;font-family:sans-serif'><h2 style='color:#fbbf24'>Welcome to LiquidityLens</h2><p>Hi {clean_user['name']}, your account ({clean_user['email']}) is verified and active.</p></div>",
-            f"Hi {clean_user['name']}, your LiquidityLens account ({clean_user['email']}) is verified and active.",
-        )
     token = sign_token({"sub": clean_user["id"], "email": clean_user["email"], "role": clean_user["role"]})
-    return {"verified": True, "token": token, "user": clean_user}
+    email_notification = await send_login_welcome_email(
+        to=clean_user["email"],
+        name=clean_user["name"],
+        login_count=clean_user["loginCount"],
+    )
+    return {
+        "verified": True,
+        "token": token,
+        "user": clean_user,
+        "emailNotification": {
+            "sent": bool(email_notification.get("sent")),
+            "provider": email_notification.get("provider"),
+            "id": email_notification.get("id"),
+            "error": email_notification.get("error"),
+        },
+    }
 
 
 @router.post("/auth/resend-otp")
@@ -433,8 +491,8 @@ async def resend_otp(payload: ResendOtpRequest):
     user = await _db.users.find_one({"email": clean_email}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="No account found with this email.")
-    if not _is_email_configured():
-        raise HTTPException(status_code=400, detail="No email provider (GMAIL_APP_PASSWORD or RESEND_API_KEY) is configured.")
+    if not _get_smtp_password() and not os.environ.get("RESEND_API_KEY"):
+        raise HTTPException(status_code=400, detail="GMAIL_APP_PASSWORD is not configured for OTP delivery.")
 
     code = generate_otp_code()
     await _db.email_otps.delete_many({"email": clean_email, "purpose": purpose})
@@ -449,10 +507,10 @@ async def resend_otp(payload: ResendOtpRequest):
             "createdAt": datetime.now(timezone.utc).isoformat(),
         }
     )
-    email_res = await send_verification_otp_email(clean_email, user.get("name", ""), code, purpose)
-    if not email_res.get("sent"):
-        raise HTTPException(status_code=502, detail=email_res.get("error") or "Failed to send verification email.")
-    return {"emailSent": True, "emailId": email_res.get("id"), "provider": email_res.get("provider"), "message": f"Verification code sent to {clean_email}"}
+    otp_res = await send_otp_email_via_smtp(clean_email, user.get("name", ""), code, purpose)
+    if not otp_res.get("sent"):
+        raise HTTPException(status_code=502, detail=otp_res.get("error") or "Failed to send OTP email.")
+    return {"emailSent": True, "provider": otp_res.get("provider"), "message": f"Verification code sent to {clean_email}"}
 
 
 @router.post("/auth/login")
@@ -465,8 +523,8 @@ async def login(payload: LoginRequest):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     if payload.mode == "otp":
-        if not _is_email_configured():
-            raise HTTPException(status_code=400, detail="Passwordless email sign-in requires GMAIL_APP_PASSWORD or RESEND_API_KEY.")
+        if not _get_smtp_password() and not os.environ.get("RESEND_API_KEY"):
+            raise HTTPException(status_code=400, detail="GMAIL_APP_PASSWORD is not configured for OTP login.")
         code = generate_otp_code()
         await _db.email_otps.delete_many({"email": clean_email, "purpose": "login"})
         await _db.email_otps.insert_one(
@@ -480,15 +538,15 @@ async def login(payload: LoginRequest):
                 "createdAt": datetime.now(timezone.utc).isoformat(),
             }
         )
-        email_res = await send_verification_otp_email(clean_email, user.get("name", ""), code, "login")
-        if not email_res.get("sent"):
-            raise HTTPException(status_code=502, detail=email_res.get("error") or "Failed to send login code.")
+        otp_res = await send_otp_email_via_smtp(clean_email, user.get("name", ""), code, "login")
+        if not otp_res.get("sent"):
+            raise HTTPException(status_code=502, detail=otp_res.get("error") or "Failed to send login OTP.")
         return {"requiresOtp": True, "emailSent": True, "purpose": "login", "email": clean_email}
 
     if not payload.password or not verify_password(password=payload.password, stored_hash=user.get("passwordHash", "")):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-    if not user.get("emailVerified") and _is_email_configured():
+    if not user.get("emailVerified") and _get_smtp_password():
         code = generate_otp_code()
         await _db.email_otps.delete_many({"email": clean_email, "purpose": "signup"})
         await _db.email_otps.insert_one(
@@ -502,24 +560,40 @@ async def login(payload: LoginRequest):
                 "createdAt": datetime.now(timezone.utc).isoformat(),
             }
         )
-        email_res = await send_verification_otp_email(clean_email, user.get("name", ""), code, "signup")
+        otp_res = await send_otp_email_via_smtp(clean_email, user.get("name", ""), code, "signup")
         return {
             "requiresVerification": True,
             "purpose": "signup",
             "email": clean_email,
-            "emailSent": bool(email_res.get("sent")),
-            "emailError": email_res.get("error"),
+            "emailSent": bool(otp_res.get("sent")),
+            "emailError": otp_res.get("error"),
         }
 
     now_iso = datetime.now(timezone.utc).isoformat()
     await _db.users.update_one(
         {"id": user["id"]},
-        {"$set": {"lastLoginAt": now_iso}, "$inc": {"loginCount": 1}},
+        {"$set": {"emailVerified": True, "lastLoginAt": now_iso}, "$inc": {"loginCount": 1}},
     )
     updated = await _db.users.find_one({"id": user["id"]}, {"_id": 0})
     clean_user = normalize_user(updated)
     token = sign_token({"sub": clean_user["id"], "email": clean_user["email"], "role": clean_user["role"]})
-    return {"token": token, "user": clean_user}
+
+    email_notification = await send_login_welcome_email(
+        to=clean_user["email"],
+        name=clean_user["name"],
+        login_count=clean_user["loginCount"],
+    )
+
+    return {
+        "token": token,
+        "user": clean_user,
+        "emailNotification": {
+            "sent": bool(email_notification.get("sent")),
+            "provider": email_notification.get("provider"),
+            "id": email_notification.get("id"),
+            "error": email_notification.get("error"),
+        },
+    }
 
 
 @router.get("/auth/me")

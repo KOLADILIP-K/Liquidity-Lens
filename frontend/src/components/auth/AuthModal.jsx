@@ -92,7 +92,11 @@ export const AuthModal = () => {
         );
         return;
       }
-      toast.success(`Welcome back, ${res.user?.name || "Trader"}`);
+      if (res.emailNotification?.sent) {
+        toast.success(`Welcome back, ${res.user?.name || "Trader"}! Check your inbox for your welcome guide.`);
+      } else {
+        toast.success(`Welcome back, ${res.user?.name || "Trader"}!`);
+      }
       closeAuthModal();
     } catch (err) {
       setError(err.message || "Sign in failed.");
