@@ -327,6 +327,7 @@ async def verify_otp(payload: VerifyOtpRequest):
         raise HTTPException(status_code=400, detail="Invalid verification code.")
 
     await _db.email_otps.delete_one({"id": otp_rec["id"]})
+    was_verified = bool(user.get("emailVerified", False))
     now_iso = datetime.now(timezone.utc).isoformat()
     await _db.users.update_one(
         {"id": user["id"]},
@@ -334,6 +335,13 @@ async def verify_otp(payload: VerifyOtpRequest):
     )
     updated = await _db.users.find_one({"id": user["id"]}, {"_id": 0})
     clean_user = normalize_user(updated)
+    if not was_verified and os.environ.get("RESEND_API_KEY"):
+        await send_resend_email(
+            clean_user["email"],
+            "Welcome to LiquidityLens — Account Verified",
+            f"<div style='background:#06080C;color:#e2e8f0;padding:28px;font-family:sans-serif'><h2 style='color:#fbbf24'>Welcome to LiquidityLens</h2><p>Hi {clean_user['name']}, your account ({clean_user['email']}) is verified and active.</p></div>",
+            f"Hi {clean_user['name']}, your LiquidityLens account ({clean_user['email']}) is verified and active.",
+        )
     token = sign_token({"sub": clean_user["id"], "email": clean_user["email"], "role": clean_user["role"]})
     return {"verified": True, "token": token, "user": clean_user}
 
@@ -399,8 +407,31 @@ async def login(payload: LoginRequest):
             raise HTTPException(status_code=502, detail=email_res.get("error") or "Failed to send login code.")
         return {"requiresOtp": True, "emailSent": True, "purpose": "login", "email": clean_email}
 
-    if not payload.password or not verify_password(payload.password, user.get("passwordHash", "")):
+    if not payload.password or not verify_password(password=payload.password, stored_hash=user.get("passwordHash", "")):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
+
+    if not user.get("emailVerified") and os.environ.get("RESEND_API_KEY"):
+        code = generate_otp_code()
+        await _db.email_otps.delete_many({"email": clean_email, "purpose": "signup"})
+        await _db.email_otps.insert_one(
+            {
+                "id": str(uuid.uuid4()),
+                "email": clean_email,
+                "purpose": "signup",
+                "codeHash": hash_otp(clean_email, "signup", code),
+                "attempts": 0,
+                "expiresAt": (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat(),
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        email_res = await send_verification_otp_email(clean_email, user.get("name", ""), code, "signup")
+        return {
+            "requiresVerification": True,
+            "purpose": "signup",
+            "email": clean_email,
+            "emailSent": bool(email_res.get("sent")),
+            "emailError": email_res.get("error"),
+        }
 
     now_iso = datetime.now(timezone.utc).isoformat()
     await _db.users.update_one(

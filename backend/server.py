@@ -2,6 +2,7 @@ from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
+import certifi
 import os
 import logging
 from pathlib import Path
@@ -14,13 +15,38 @@ from datetime import datetime, timezone
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# MongoDB connection (supports both MONGODB_URI for Atlas/Vercel and MONGO_URL for local dev)
+mongo_url = (os.environ.get('MONGODB_URI') or os.environ.get('MONGO_URL') or '').strip()
+db_name = (os.environ.get('DB_NAME') or os.environ.get('MONGODB_DB') or 'liquiditylens').strip()
+
+client = None
+db = None
+if mongo_url:
+    client_kwargs = {"serverSelectionTimeoutMS": 8000}
+    if mongo_url.startswith("mongodb+srv://") or "tls=true" in mongo_url.lower():
+        client_kwargs["tlsCAFile"] = certifi.where()
+    client = AsyncIOMotorClient(mongo_url, **client_kwargs)
+    db = client[db_name]
+else:
+    logger.warning("No MONGODB_URI or MONGO_URL configured; DB routes will report unconfigured until set.")
 
 # Create the main app without a prefix
-app = FastAPI()
+app = FastAPI(title="LiquidityLens API")
+
+@app.get("/")
+async def service_root():
+    return {
+        "ok": True,
+        "service": "liquiditylens-api",
+        "health": "/api/health",
+    }
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
@@ -77,21 +103,25 @@ from auth import router as auth_router, init_auth_db
 init_auth_db(db)
 app.include_router(auth_router)
 
+raw_cors = os.environ.get('CORS_ORIGINS', '').strip()
+cors_origins = [o.strip() for o in raw_cors.split(',') if o.strip() and o.strip() != '*']
+if not cors_origins:
+    cors_origins = [
+        "https://koladilip-k.github.io",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
+    allow_origins=cors_origins,
+    allow_origin_regex=r"https://.*\.vercel\.app|http://localhost(:\d+)?|http://127\.0\.0\.1(:\d+)?",
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    client.close()
+    if client is not None:
+        client.close()
