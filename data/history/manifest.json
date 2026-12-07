@@ -1,0 +1,338 @@
+{
+  "NIFTY 50": {
+    "hasVolume": false,
+    "timeframes": {
+      "1D": {
+        "files": [
+          "nifty50/1D.json"
+        ],
+        "bars": 1451,
+        "from": "2021-01-01",
+        "to": "2026-11-09"
+      },
+      "4H": {
+        "files": [
+          "nifty50/4H.json"
+        ],
+        "bars": 2895,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 13:15"
+      },
+      "1H": {
+        "files": [
+          "nifty50/1H.json"
+        ],
+        "bars": 10123,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 15:15"
+      },
+      "30m": {
+        "files": [
+          "nifty50/30m.json"
+        ],
+        "bars": 18794,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 15:15"
+      },
+      "15m": {
+        "files": [
+          "nifty50/15m.json"
+        ],
+        "bars": 36137,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 15:15"
+      },
+      "5m": {
+        "files": [
+          "nifty50/5m.json"
+        ],
+        "bars": 108402,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 15:25"
+      },
+      "1m": {
+        "files": [
+          "nifty50/1m_0.json",
+          "nifty50/1m_1.json",
+          "nifty50/1m_2.json",
+          "nifty50/1m_3.json"
+        ],
+        "bars": 541979,
+        "from": "2021-01-01 09:15",
+        "to": "2026-11-09 15:29"
+      }
+    }
+  },
+  "XAU/USD": {
+    "hasVolume": true,
+    "timeframes": {
+      "1D": {
+        "files": [
+          "xauusd/1D.json"
+        ],
+        "bars": 884,
+        "from": "2023-10-16",
+        "to": "2026-10-16"
+      },
+      "4H": {
+        "files": [
+          "xauusd/4H.json"
+        ],
+        "bars": 4757,
+        "from": "2023-10-16 00:00",
+        "to": "2026-10-16 20:00"
+      },
+      "1H": {
+        "files": [
+          "xauusd/1H.json"
+        ],
+        "bars": 17785,
+        "from": "2023-10-16 01:00",
+        "to": "2026-10-16 20:00"
+      },
+      "30m": {
+        "files": [
+          "xauusd/30m.json"
+        ],
+        "bars": 35554,
+        "from": "2023-10-16 01:00",
+        "to": "2026-10-16 20:30"
+      },
+      "15m": {
+        "files": [
+          "xauusd/15m.json"
+        ],
+        "bars": 71099,
+        "from": "2023-10-16 01:00",
+        "to": "2026-10-16 20:45"
+      },
+      "5m": {
+        "files": [
+          "xauusd/5m_0.json",
+          "xauusd/5m_1.json"
+        ],
+        "bars": 142052,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:55"
+      },
+      "1m": {
+        "files": [
+          "xauusd/1m_0.json",
+          "xauusd/1m_1.json",
+          "xauusd/1m_2.json",
+          "xauusd/1m_3.json",
+          "xauusd/1m_4.json",
+          "xauusd/1m_5.json"
+        ],
+        "bars": 710114,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:59"
+      }
+    }
+  },
+  "XAG/USD": {
+    "hasVolume": true,
+    "timeframes": {
+      "1D": {
+        "files": [
+          "xagusd/1D.json"
+        ],
+        "bars": 625,
+        "from": "2024-10-16",
+        "to": "2026-10-16"
+      },
+      "4H": {
+        "files": [
+          "xagusd/4H.json"
+        ],
+        "bars": 3203,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:00"
+      },
+      "1H": {
+        "files": [
+          "xagusd/1H.json"
+        ],
+        "bars": 11845,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:00"
+      },
+      "30m": {
+        "files": [
+          "xagusd/30m.json"
+        ],
+        "bars": 23678,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:30"
+      },
+      "15m": {
+        "files": [
+          "xagusd/15m.json"
+        ],
+        "bars": 47351,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:45"
+      },
+      "5m": {
+        "files": [
+          "xagusd/5m_0.json",
+          "xagusd/5m_1.json"
+        ],
+        "bars": 141812,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:55"
+      },
+      "1m": {
+        "files": [
+          "xagusd/1m_0.json",
+          "xagusd/1m_1.json",
+          "xagusd/1m_2.json",
+          "xagusd/1m_3.json",
+          "xagusd/1m_4.json",
+          "xagusd/1m_5.json"
+        ],
+        "bars": 708355,
+        "from": "2024-10-16 00:00",
+        "to": "2026-10-16 20:59"
+      }
+    }
+  },
+  "BTC/USD": {
+    "hasVolume": true,
+    "timeframes": {
+      "1D": {
+        "files": [
+          "btcusd/1D.json"
+        ],
+        "bars": 1797,
+        "from": "2021-11-05",
+        "to": "2026-10-06"
+      },
+      "4H": {
+        "files": [
+          "btcusd/4H.json"
+        ],
+        "bars": 10750,
+        "from": "2021-11-05 00:00",
+        "to": "2026-10-06 20:00"
+      },
+      "1H": {
+        "files": [
+          "btcusd/1H.json"
+        ],
+        "bars": 42967,
+        "from": "2021-11-05 00:00",
+        "to": "2026-10-06 23:00"
+      },
+      "30m": {
+        "files": [
+          "btcusd/30m.json"
+        ],
+        "bars": 85894,
+        "from": "2021-11-05 00:00",
+        "to": "2026-10-06 23:30"
+      },
+      "15m": {
+        "files": [
+          "btcusd/15m_0.json",
+          "btcusd/15m_1.json"
+        ],
+        "bars": 171725,
+        "from": "2021-11-05 00:00",
+        "to": "2026-10-06 23:45"
+      },
+      "5m": {
+        "files": [
+          "btcusd/5m_0.json",
+          "btcusd/5m_1.json",
+          "btcusd/5m_2.json",
+          "btcusd/5m_3.json"
+        ],
+        "bars": 514086,
+        "from": "2021-11-05 00:00",
+        "to": "2026-10-06 23:55"
+      },
+      "1m": {
+        "files": [
+          "btcusd/1m_0.json",
+          "btcusd/1m_1.json",
+          "btcusd/1m_2.json",
+          "btcusd/1m_3.json",
+          "btcusd/1m_4.json"
+        ],
+        "bars": 650000,
+        "from": "2025-07-10 22:09",
+        "to": "2026-10-06 23:59"
+      }
+    }
+  },
+  "ETH/USD": {
+    "hasVolume": true,
+    "timeframes": {
+      "1D": {
+        "files": [
+          "ethusd/1D.json"
+        ],
+        "bars": 1795,
+        "from": "2021-11-06",
+        "to": "2026-10-05"
+      },
+      "4H": {
+        "files": [
+          "ethusd/4H.json"
+        ],
+        "bars": 10739,
+        "from": "2021-11-06 00:00",
+        "to": "2026-10-05 20:00"
+      },
+      "1H": {
+        "files": [
+          "ethusd/1H.json"
+        ],
+        "bars": 42925,
+        "from": "2021-11-06 00:00",
+        "to": "2026-10-05 23:00"
+      },
+      "30m": {
+        "files": [
+          "ethusd/30m.json"
+        ],
+        "bars": 85816,
+        "from": "2021-11-06 00:00",
+        "to": "2026-10-05 23:30"
+      },
+      "15m": {
+        "files": [
+          "ethusd/15m_0.json",
+          "ethusd/15m_1.json"
+        ],
+        "bars": 171581,
+        "from": "2021-11-06 00:00",
+        "to": "2026-10-05 23:45"
+      },
+      "5m": {
+        "files": [
+          "ethusd/5m_0.json",
+          "ethusd/5m_1.json",
+          "ethusd/5m_2.json",
+          "ethusd/5m_3.json"
+        ],
+        "bars": 513812,
+        "from": "2021-11-06 00:00",
+        "to": "2026-10-05 23:55"
+      },
+      "1m": {
+        "files": [
+          "ethusd/1m_0.json",
+          "ethusd/1m_1.json",
+          "ethusd/1m_2.json",
+          "ethusd/1m_3.json",
+          "ethusd/1m_4.json"
+        ],
+        "bars": 650000,
+        "from": "2025-07-08 19:00",
+        "to": "2026-10-05 23:59"
+      }
+    }
+  }
+}
