@@ -1,7 +1,6 @@
 frontend/public/data/history
 frontend/build
 frontend/node_modules
-backend
 scripts
 tests
 test_reports
