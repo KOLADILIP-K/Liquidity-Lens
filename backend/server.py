@@ -73,6 +73,10 @@ from market_data import router as market_router, init_market_db
 init_market_db(db)
 app.include_router(market_router)
 
+from auth import router as auth_router, init_auth_db
+init_auth_db(db)
+app.include_router(auth_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,

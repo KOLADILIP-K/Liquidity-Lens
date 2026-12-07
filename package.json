@@ -1,0 +1,10 @@
+{
+  "name": "liquiditylens-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vercel Serverless Auth, Resend Email, and Registered Users DB API for LiquidityLens",
+  "dependencies": {
+    "mongodb": "^6.15.0",
+    "pg": "^8.14.1"
+  }
+}

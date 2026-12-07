@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import Lenis from "lenis";
-import { Toaster } from "sonner";
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
 import { TickerMarquee } from "@/components/landing/TickerMarquee";
@@ -31,7 +30,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-[#06080C] text-slate-200" data-testid="landing-page">
-      <Toaster theme="dark" position="bottom-right" />
       <Header />
       <main>
         <Hero />

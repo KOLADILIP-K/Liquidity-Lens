@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, Lock } from "lucide-react";
+import { Menu, X, LogIn, UserPlus, LogOut, ShieldCheck, Database } from "lucide-react";
 import { Logo } from "./Logo";
 import { scrollToId } from "@/lib/scroll";
+import { useAuth } from "@/lib/authContext";
 
 const NAV = [
   { id: "markets", label: "Markets", testId: "header-nav-markets" },
@@ -12,32 +13,75 @@ const NAV = [
   { id: "workflow", label: "Workflow", testId: "header-nav-workflow" },
 ];
 
-const AuthButtons = () => (
-  <>
-    <button
-      data-testid="header-login-button"
-      disabled
-      title="Coming soon — accounts launch with the dashboard"
-      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full border border-white/10 px-4 py-2 text-sm font-medium text-slate-400 opacity-70"
-    >
-      <Lock className="h-3.5 w-3.5" /> Login
-      <span className="rounded-full bg-white/5 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-slate-500">
-        Soon
-      </span>
-    </button>
-    <button
-      data-testid="header-signup-button"
-      disabled
-      title="Coming soon — accounts launch with the dashboard"
-      className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-full bg-amber-500/20 px-4 py-2 text-sm font-semibold text-amber-400 opacity-80 ring-1 ring-inset ring-amber-500/30"
-    >
-      Sign up
-      <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-amber-500/80">
-        Soon
-      </span>
-    </button>
-  </>
-);
+const AuthButtons = ({ onDone }) => {
+  const { user, isAuthenticated, openAuthModal, logout } = useAuth();
+  const navigate = useNavigate();
+
+  if (isAuthenticated && user) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          data-testid="header-users-db-button"
+          onClick={() => {
+            onDone?.();
+            navigate("/users");
+          }}
+          title="Registered Users Database"
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-xs text-slate-300 transition-colors hover:border-amber-500/40 hover:text-amber-300"
+        >
+          <Database className="h-3.5 w-3.5 text-amber-400" /> Users DB
+        </button>
+        <div
+          data-testid="header-user-pill"
+          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200"
+          title={user.email}
+        >
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <span className="max-w-[120px] truncate">{user.name || user.email}</span>
+        </div>
+        <button
+          type="button"
+          data-testid="header-logout-button"
+          onClick={() => {
+            logout();
+            onDone?.();
+          }}
+          className="inline-flex items-center gap-1.5 rounded-full border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/40 hover:text-rose-300"
+        >
+          <LogOut className="h-3.5 w-3.5" /> Sign out
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="header-login-button"
+        onClick={() => {
+          onDone?.();
+          openAuthModal("login");
+        }}
+        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.03] px-4 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-amber-500/50 hover:text-amber-300"
+      >
+        <LogIn className="h-3.5 w-3.5" /> Sign In
+      </button>
+      <button
+        type="button"
+        data-testid="header-signup-button"
+        onClick={() => {
+          onDone?.();
+          openAuthModal("signup");
+        }}
+        className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-amber-400"
+      >
+        <UserPlus className="h-3.5 w-3.5" /> Sign Up
+      </button>
+    </>
+  );
+};
 
 export const Header = () => {
   const [open, setOpen] = useState(false);
@@ -124,8 +168,8 @@ export const Header = () => {
               </button>
             ))}
           </nav>
-          <div className="mt-4 flex gap-3 px-3">
-            <AuthButtons />
+          <div className="mt-4 flex flex-wrap gap-3 px-3">
+            <AuthButtons onDone={() => setOpen(false)} />
           </div>
         </div>
       )}
