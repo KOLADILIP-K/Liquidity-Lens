@@ -73,7 +73,7 @@ export const AuthModal = () => {
           setOtpCode("");
           setCooldown(30);
           setModalTab("verify");
-          toast.success(`Sign-in code sent to ${email} via Resend`);
+          toast.success(`Sign-in code sent to ${email}`);
         }
         return;
       }
@@ -111,9 +111,9 @@ export const AuthModal = () => {
         setCooldown(30);
         setModalTab("verify");
         if (res.emailSent) {
-          toast.success(`Verification code sent to ${email} via Resend`);
+          toast.success(`Verification code sent to ${email}`);
         } else {
-          setError(res.emailError || "Account created, but email delivery failed. Check Resend configuration.");
+          setError(res.emailError || "Account created, but email delivery failed. Check email configuration.");
         }
         return;
       }
@@ -350,7 +350,7 @@ export const AuthModal = () => {
                 {loading
                   ? "Signing in..."
                   : loginMethod === "otp"
-                  ? "Send Sign-In Code via Resend"
+                  ? "Send Sign-In Code"
                   : "Sign In"}
                 <ArrowRight className="h-4 w-4" />
               </button>
@@ -437,7 +437,7 @@ export const AuthModal = () => {
                   Check {pendingEmail || email}
                 </div>
                 <p className="mt-1 text-[11px] text-slate-400">
-                  Enter the 6-digit verification code sent via Resend to verify your account.
+                  Enter the 6-digit verification code sent to your inbox to verify your account.
                 </p>
               </div>
 
@@ -478,7 +478,7 @@ export const AuthModal = () => {
                   disabled={cooldown > 0}
                   className="font-mono text-[11px] text-amber-400 hover:text-amber-300 disabled:text-slate-600"
                 >
-                  {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code via Resend"}
+                  {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend verification code"}
                 </button>
                 <button
                   type="button"
@@ -498,8 +498,12 @@ export const AuthModal = () => {
           <div className="flex items-center justify-between border-t border-white/[0.07] pt-3 text-[10px] font-mono text-slate-500">
             <span>
               {backendStatus?.ok
-                ? `API: ${backendStatus.db?.provider || "connected"} · Resend ${
-                    backendStatus.resend?.configured ? "ready" : "key missing"
+                ? `API: ${backendStatus.db?.provider || "connected"} · Email ${
+                    backendStatus.smtp?.configured
+                      ? `SMTP (${backendStatus.smtp.user})`
+                      : backendStatus.resend?.configured
+                      ? "Resend ready"
+                      : "not set"
                   }`
                 : "API: waiting for endpoint"}
             </span>

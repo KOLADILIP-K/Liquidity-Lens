@@ -190,7 +190,11 @@ export default function UsersDbPage() {
               </span>
               <span className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1">
                 <Mail className="h-3.5 w-3.5 text-amber-400" />
-                Resend: {backendStatus?.resend?.configured ? `configured (${backendStatus.resend.from})` : "API key not set"}
+                {backendStatus?.smtp?.configured
+                  ? `SMTP: ${backendStatus.smtp.user} (ready)`
+                  : backendStatus?.resend?.configured
+                  ? `Resend: configured (${backendStatus.resend.from})`
+                  : "Email: not configured"}
               </span>
             </div>
           </div>

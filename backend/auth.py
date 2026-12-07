@@ -3,6 +3,7 @@ Authentication, Resend transactional email, and Registered Users DB router.
 Mirrors the Vercel /api/auth/* endpoints for local FastAPI + MongoDB usage.
 """
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -11,9 +12,12 @@ import logging
 import os
 import re
 import secrets
+import smtplib
+import ssl
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from typing import Optional
 
 import bcrypt
@@ -31,6 +35,20 @@ _indexes_ready = False
 EMAIL_RE = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")
 DEFAULT_DEV_SECRET = "liquiditylens-dev-insecure-change-in-env"
 DEFAULT_RESEND_FROM = "LiquidityLens <onboarding@resend.dev>"
+DEFAULT_SMTP_USER = "slhuntt@gmail.com"
+
+
+def _get_smtp_user() -> str:
+    return (os.environ.get("GMAIL_USER") or os.environ.get("SMTP_USER") or DEFAULT_SMTP_USER).strip()
+
+
+def _get_smtp_password() -> str:
+    raw = os.environ.get("GMAIL_APP_PASSWORD") or os.environ.get("SMTP_PASSWORD") or ""
+    return raw.replace(" ", "").strip()
+
+
+def _is_email_configured() -> bool:
+    return bool(_get_smtp_password() or os.environ.get("RESEND_API_KEY"))
 
 
 def init_auth_db(db):
@@ -136,6 +154,44 @@ def normalize_user(doc: Optional[dict]) -> Optional[dict]:
     }
 
 
+def _send_smtp_sync(to: str, subject: str, html: str, text: str) -> dict:
+    smtp_user = _get_smtp_user()
+    smtp_pass = _get_smtp_password()
+    smtp_host = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
+    smtp_port = int(os.environ.get("SMTP_PORT", "465"))
+    sender_header = os.environ.get("SMTP_FROM") or f"LiquidityLens <{smtp_user}>"
+
+    if not smtp_pass:
+        return {"sent": False, "configured": False, "error": "GMAIL_APP_PASSWORD is not configured."}
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = sender_header
+    msg["To"] = to
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+
+    try:
+        context = ssl.create_default_context()
+        if smtp_port == 465:
+            with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=15, context=context) as server:
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+        else:
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls(context=context)
+                server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+        return {"sent": True, "configured": True, "provider": "gmail-smtp", "from": sender_header, "to": to}
+    except Exception as exc:
+        logger.error("SMTP send failed: %s", exc)
+        return {"sent": False, "configured": True, "provider": "gmail-smtp", "error": str(exc)}
+
+
+async def send_smtp_email(to: str, subject: str, html: str, text: str) -> dict:
+    return await asyncio.to_thread(_send_smtp_sync, to, subject, html, text)
+
+
 async def send_resend_email(to: str, subject: str, html: str, text: str) -> dict:
     api_key = os.environ.get("RESEND_API_KEY")
     sender = os.environ.get("RESEND_FROM", DEFAULT_RESEND_FROM)
@@ -160,26 +216,42 @@ async def send_resend_email(to: str, subject: str, html: str, text: str) -> dict
                 return {
                     "sent": False,
                     "configured": True,
+                    "provider": "resend",
                     "status": resp.status_code,
                     "error": data.get("message") or data.get("error") or f"Resend HTTP {resp.status_code}",
                 }
-            return {"sent": True, "configured": True, "id": data.get("id"), "from": sender, "to": to}
+            return {"sent": True, "configured": True, "provider": "resend", "id": data.get("id"), "from": sender, "to": to}
     except Exception as exc:
-        return {"sent": False, "configured": True, "error": str(exc)}
+        return {"sent": False, "configured": True, "provider": "resend", "error": str(exc)}
+
+
+async def send_transactional_email(to: str, subject: str, html: str, text: str) -> dict:
+    """Use Gmail SMTP when configured (delivers to all recipients without custom domain), with Resend fallback."""
+    if _get_smtp_password():
+        smtp_res = await send_smtp_email(to, subject, html, text)
+        if smtp_res.get("sent"):
+            return smtp_res
+        if os.environ.get("RESEND_API_KEY"):
+            resend_res = await send_resend_email(to, subject, html, text)
+            if resend_res.get("sent"):
+                return resend_res
+        return smtp_res
+    return await send_resend_email(to, subject, html, text)
 
 
 async def send_verification_otp_email(to: str, name: str, code: str, purpose: str = "signup") -> dict:
     is_login = purpose == "login"
     subject = f"Your LiquidityLens Sign-In Code: {code}" if is_login else f"Verify your LiquidityLens account ({code})"
     html = (
-        f"<div style='background:#06080C;color:#e2e8f0;padding:28px;font-family:sans-serif'>"
-        f"<h2 style='color:#fbbf24;margin:0 0 8px'>{'Sign in to LiquidityLens' if is_login else 'Verify your email'}</h2>"
-        f"<p>Hello {name or 'Trader'}, your 6-digit code is:</p>"
-        f"<div style='font-size:28px;font-family:monospace;letter-spacing:6px;color:#fbbf24;font-weight:700;padding:14px 0'>{code}</div>"
-        f"<p style='color:#94a3b8;font-size:12px'>Expires in 15 minutes.</p></div>"
+        f"<div style='background:#06080C;color:#e2e8f0;padding:28px;font-family:sans-serif;border-radius:12px'>"
+        f"<div style='font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#f59e0b;font-weight:700'>LiquidityLens Security</div>"
+        f"<h2 style='color:#ffffff;margin:8px 0'>{'Sign in to LiquidityLens' if is_login else 'Verify your email'}</h2>"
+        f"<p style='color:#cbd5e1'>Hello {name or 'Trader'}, your 6-digit verification code is:</p>"
+        f"<div style='font-size:30px;font-family:monospace;letter-spacing:8px;color:#fbbf24;font-weight:700;padding:16px 20px;background:#0B1018;border:1px solid rgba(245,158,11,0.35);border-radius:10px;display:inline-block'>{code}</div>"
+        f"<p style='color:#94a3b8;font-size:12px;margin-top:16px'>This code expires in 15 minutes.</p></div>"
     )
     text = f"Hello {name or 'Trader'}, your LiquidityLens code is {code}. Expires in 15 minutes."
-    return await send_resend_email(to, subject, html, text)
+    return await send_transactional_email(to, subject, html, text)
 
 
 class SignupRequest(BaseModel):
@@ -225,10 +297,16 @@ async def auth_health():
         "ok": True,
         "service": "liquiditylens-fastapi-auth",
         "db": {"provider": "mongodb", "connected": db_ok, "error": db_err},
+        "smtp": {
+            "configured": bool(_get_smtp_password()),
+            "user": _get_smtp_user(),
+            "host": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+        },
         "resend": {
             "configured": bool(os.environ.get("RESEND_API_KEY")),
             "from": os.environ.get("RESEND_FROM", DEFAULT_RESEND_FROM),
         },
+        "emailConfigured": _is_email_configured(),
         "adminKeyConfigured": bool(os.environ.get("ADMIN_API_KEY")),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -250,7 +328,7 @@ async def signup(payload: SignupRequest):
 
     admin_email = (os.environ.get("ADMIN_EMAIL") or "").strip().lower()
     role = "admin" if admin_email and clean_email == admin_email else "user"
-    resend_configured = bool(os.environ.get("RESEND_API_KEY"))
+    email_configured = _is_email_configured()
     now_iso = datetime.now(timezone.utc).isoformat()
 
     user_doc = {
@@ -259,20 +337,20 @@ async def signup(payload: SignupRequest):
         "email": clean_email,
         "passwordHash": hash_password(payload.password),
         "role": role,
-        "emailVerified": not resend_configured,
-        "loginCount": 0 if resend_configured else 1,
+        "emailVerified": not email_configured,
+        "loginCount": 0 if email_configured else 1,
         "createdAt": now_iso,
-        "lastLoginAt": None if resend_configured else now_iso,
+        "lastLoginAt": None if email_configured else now_iso,
     }
     await _db.users.insert_one(dict(user_doc))
     clean_user = normalize_user(user_doc)
 
-    if not resend_configured:
+    if not email_configured:
         token = sign_token({"sub": clean_user["id"], "email": clean_user["email"], "role": clean_user["role"]})
         return {
             "requiresVerification": False,
             "emailSent": False,
-            "notice": "Account registered in database. Configure RESEND_API_KEY to enable verification emails.",
+            "notice": "Account registered in database. Configure GMAIL_APP_PASSWORD or RESEND_API_KEY to enable verification emails.",
             "token": token,
             "user": clean_user,
         }
@@ -335,8 +413,8 @@ async def verify_otp(payload: VerifyOtpRequest):
     )
     updated = await _db.users.find_one({"id": user["id"]}, {"_id": 0})
     clean_user = normalize_user(updated)
-    if not was_verified and os.environ.get("RESEND_API_KEY"):
-        await send_resend_email(
+    if not was_verified and _is_email_configured():
+        await send_transactional_email(
             clean_user["email"],
             "Welcome to LiquidityLens — Account Verified",
             f"<div style='background:#06080C;color:#e2e8f0;padding:28px;font-family:sans-serif'><h2 style='color:#fbbf24'>Welcome to LiquidityLens</h2><p>Hi {clean_user['name']}, your account ({clean_user['email']}) is verified and active.</p></div>",
@@ -355,8 +433,8 @@ async def resend_otp(payload: ResendOtpRequest):
     user = await _db.users.find_one({"email": clean_email}, {"_id": 0})
     if not user:
         raise HTTPException(status_code=404, detail="No account found with this email.")
-    if not os.environ.get("RESEND_API_KEY"):
-        raise HTTPException(status_code=400, detail="RESEND_API_KEY is not configured.")
+    if not _is_email_configured():
+        raise HTTPException(status_code=400, detail="No email provider (GMAIL_APP_PASSWORD or RESEND_API_KEY) is configured.")
 
     code = generate_otp_code()
     await _db.email_otps.delete_many({"email": clean_email, "purpose": purpose})
@@ -373,8 +451,8 @@ async def resend_otp(payload: ResendOtpRequest):
     )
     email_res = await send_verification_otp_email(clean_email, user.get("name", ""), code, purpose)
     if not email_res.get("sent"):
-        raise HTTPException(status_code=502, detail=email_res.get("error") or "Failed to send email via Resend.")
-    return {"emailSent": True, "emailId": email_res.get("id"), "message": f"Verification code sent to {clean_email}"}
+        raise HTTPException(status_code=502, detail=email_res.get("error") or "Failed to send verification email.")
+    return {"emailSent": True, "emailId": email_res.get("id"), "provider": email_res.get("provider"), "message": f"Verification code sent to {clean_email}"}
 
 
 @router.post("/auth/login")
@@ -387,8 +465,8 @@ async def login(payload: LoginRequest):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
     if payload.mode == "otp":
-        if not os.environ.get("RESEND_API_KEY"):
-            raise HTTPException(status_code=400, detail="Passwordless email sign-in requires RESEND_API_KEY.")
+        if not _is_email_configured():
+            raise HTTPException(status_code=400, detail="Passwordless email sign-in requires GMAIL_APP_PASSWORD or RESEND_API_KEY.")
         code = generate_otp_code()
         await _db.email_otps.delete_many({"email": clean_email, "purpose": "login"})
         await _db.email_otps.insert_one(
@@ -410,7 +488,7 @@ async def login(payload: LoginRequest):
     if not payload.password or not verify_password(password=payload.password, stored_hash=user.get("passwordHash", "")):
         raise HTTPException(status_code=401, detail="Invalid email or password.")
 
-    if not user.get("emailVerified") and os.environ.get("RESEND_API_KEY"):
+    if not user.get("emailVerified") and _is_email_configured():
         code = generate_otp_code()
         await _db.email_otps.delete_many({"email": clean_email, "purpose": "signup"})
         await _db.email_otps.insert_one(
