@@ -5,6 +5,7 @@ const AuthContext = createContext(null);
 const TOKEN_KEY = "ll-auth-token";
 const USER_KEY = "ll-auth-user";
 const API_URL_OVERRIDE_KEY = "ll-auth-api-url";
+const DEFAULT_PROD_AUTH_API_URL = "https://liquidity-lens-beta.vercel.app";
 
 function getDefaultAuthApiUrl() {
   try {
@@ -23,7 +24,7 @@ function getDefaultAuthApiUrl() {
       return "";
     }
   }
-  return "";
+  return DEFAULT_PROD_AUTH_API_URL;
 }
 
 export function AuthProvider({ children }) {
